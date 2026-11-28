@@ -450,9 +450,6 @@ def _upload_folder_with_retry(
     max_retries: int = 5,
     base_delay_s: float = 8.0,
 ) -> None:
-    total_bytes = sum(p.stat().st_size for p in folder_path.rglob("*") if p.is_file())
-    use_multi = total_bytes > 80 * 1024 * 1024
-
     def _wait_with_retry_after(retry_state: Any) -> float:
         base_wait = wait_exponential(multiplier=base_delay_s, min=base_delay_s, max=max(base_delay_s * 16, 120.0))(
             retry_state
@@ -478,7 +475,6 @@ def _upload_folder_with_retry(
                 repo_type="model",
                 allow_patterns=allow_patterns,
                 commit_message=commit_message,
-                multi_commits=use_multi,
                 run_as_future=False,
             )
             if required_files:

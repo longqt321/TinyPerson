@@ -120,7 +120,7 @@ Nhánh $P_2$ tăng đáng kể mật độ lấy mẫu không gian với lượn
 
 #### 1.2.3. Bộ phát hiện đầu-cuối không dùng NMS và bài toán đồng thuận hộp bao
 
-DETR [12] và RT-DETR [11] loại bỏ bước NMS bằng cơ chế dự đoán tập hợp (*set prediction*) kết hợp với bộ giải mã dựa trên truy vấn. Các mô hình này sử dụng thành phần Transformer để trao đổi thông tin giữa các đặc trưng và truy vấn. Đồ án lựa chọn đầu phát hiện tích chập nhằm duy trì thiết kế gọn nhẹ của YOLO26n-P2.
+DETR [12] và RT-DETR [11] loại bỏ bước NMS bằng cơ chế dự đoán tập hợp (*set prediction*) kết hợp với bộ giải mã dựa trên truy vấn. Các mô hình này sử dụng thành phần Transformer để trao đổi thông tin giữa các đặc trưng và truy vấn, trong khi các đầu phát hiện tích chập thuần túy phù hợp hơn với ngân sách tham số cỡ nano của YOLO26n-P2.
 
 Ở hướng tích chập thuần túy, Sun và cộng sự (*What Makes for End-to-End Object Detection?* [10], đề xuất khuôn khổ OneNet) chứng minh rằng một bộ phát hiện gán nhãn đơn mục tiêu bắt buộc phải kết hợp cả điểm phân loại lẫn sai lệch hộp trong hàm chi phí ghép cặp để tạo khoảng cách điểm rõ ràng giữa ô được chọn và các ô xung quanh. Kế thừa nguyên lý đó, YOLOv10 [8] và YOLO26 [9] sử dụng cặp nhánh song song khi huấn luyện: nhánh giám sát đa mẫu phụ trợ $\mathcal{H}_{1:M}$ (*one-to-many*) cung cấp tín hiệu giám sát dày đặc nuôi Backbone và Neck, còn nhánh gán nhãn đơn mục tiêu $\mathcal{H}_{1:1}$ (*one-to-one*) xuất trực tiếp một dự đoán cho mỗi đối tượng. Khi hợp nhất mô hình để suy luận, nhánh phụ $\mathcal{H}_{1:M}$ bị tháo bỏ hoàn toàn, giúp thời gian xử lý ổn định và không phụ thuộc vào số lượng vật thể trong khung hình.
 
@@ -264,7 +264,7 @@ Hình 2.2 minh họa các bước xử lý của GauCon tại mỗi tầng $s \i
 
 #### 2.3.1. Biểu diễn hộp bằng phân phối Gauss và quy đổi hệ tọa độ lân cận
 
-Xét ô lưới $u = (y, x)$ ở mức đặc trưng $s \in \{P_2, P_3\}$ có tâm neo tại $(x + 0{,}5,\, y + 0{,}5)$ trong hệ đơn vị bước lưới $r_s$. Gọi $\mathbf{d}_0(u) = (l, t, r, b) \in \mathbb{R}_{\ge 0}^4$ là bốn khoảng cách tới biên do toán tử $\Phi_{\mathrm{box}}^{(s)}$ dự đoán trực tiếp mỗi cạnh (nếu áp dụng lên kiến trúc có biểu diễn phân phối rời rạc DFL trên $R > 1$ khoảng chia cạnh, $\mathbf{d}_0$ được lấy ngay sau phép chiếu kỳ vọng softmax). Hộp dự đoán tại ô $u$ được ánh xạ thành phân phối Gauss 2D có hiệp phương sai đường chéo $\mathcal{G}_0(u) = \mathcal{N}(\boldsymbol{\mu}_0(u), \mathrm{diag}(\boldsymbol{\sigma}_0(u)^2))$ lấy tâm ô $u$ làm gốc:
+Xét ô lưới $u = (y, x)$ ở mức đặc trưng $s \in \{P_2, P_3\}$ có tâm neo tại $(x + 0{,}5,\, y + 0{,}5)$ trong hệ đơn vị bước lưới $r_s$. Gọi $\mathbf{d}_0(u) = (l, t, r, b) \in \mathbb{R}_{\ge 0}^4$ là bốn khoảng cách tới biên do toán tử $\Phi_{\mathrm{box}}^{(s)}$ dự đoán trực tiếp mỗi cạnh. Hộp dự đoán tại ô $u$ được ánh xạ thành phân phối Gauss 2D có hiệp phương sai đường chéo $\mathcal{G}_0(u) = \mathcal{N}(\boldsymbol{\mu}_0(u), \mathrm{diag}(\boldsymbol{\sigma}_0(u)^2))$ lấy tâm ô $u$ làm gốc:
 $$\boldsymbol{\mu}_0(u) = \frac{1}{2}\begin{bmatrix} r - l \\ b - t \end{bmatrix}, \qquad \boldsymbol{\sigma}_0(u) = \max\!\left(\frac{1}{2}\begin{bmatrix} l + r \\ t + b \end{bmatrix},\, \epsilon_\sigma\right)$$ (2.5)
 Trong đó: $\boldsymbol{\mu}_0(u) = (\mu_{0x}, \mu_{0y})^\top$ là độ lệch tâm hộp so với tâm ô $u$ (đơn vị: bước lưới $r_s$), $\boldsymbol{\sigma}_0(u) = (\sigma_{0x}, \sigma_{0y})^\top$ là bán kính hộp hai chiều (với $l,t,r,b$ lấy tại ô $u$), và $\epsilon_\sigma = 0{,}05$ bước lưới là ngưỡng chặn dưới chống suy biến. Phép ánh xạ ngược $\mathcal{G}^{-1}$ khôi phục chính xác bốn khoảng cách biên tinh chỉnh $\mathbf{d}_{\mathrm{ref}}$:
 $$\mathbf{d}_{\mathrm{ref}} = \big(\sigma_{\mathrm{ref},x} - \mu_{\mathrm{ref},x},\; \sigma_{\mathrm{ref},y} - \mu_{\mathrm{ref},y},\; \sigma_{\mathrm{ref},x} + \mu_{\mathrm{ref},x},\; \sigma_{\mathrm{ref},y} + \mu_{\mathrm{ref},y}\big)$$ (2.6)
@@ -392,7 +392,7 @@ Bảng 2.3: Thống kê tham số học được tăng thêm của GauCon trên 
 | Tổng tham số mạng trước khi hợp nhất | Nền: $2.515.976 \to$ GauCon: $2.516.690$ | – | +714 (+0,028%) |
 | Tổng tham số suy luận sau khi hợp nhất | Nền: $2.401.660 \to$ GauCon: $2.402.374$ | – | +714 (+0,030%) |
 
-Con số 714 tham số đếm từ Bảng 2.3 khớp chính xác với hiệu số tham số đo được từ mô hình thực tế trước và sau hợp nhất ($2.516.690 - 2.515.976 = 714$ và $2.402.374 - 2.401.660 = 714$). Thay vì gắn thêm các khối tích chập đa nhánh trong Neck (thường tốn hàng chục nghìn tham số trên bản đồ đặc trưng $320 \times 320$), xử lý trực tiếp trên 5 kênh hình học đã giải mã $(\mu_x, \mu_y, \sigma_x, \sigma_y, s_0)$ giữ mức tăng thêm dưới 0,03% tổng số tham số.
+Con số 714 tham số đếm từ Bảng 2.3 khớp chính xác với hiệu số tham số đo được từ mô hình thực tế trước và sau hợp nhất ($2.516.690 - 2.515.976 = 714$ và $2.402.374 - 2.401.660 = 714$). Việc xử lý trực tiếp trên 5 kênh hình học đã giải mã $(\mu_x, \mu_y, \sigma_x, \sigma_y, s_0)$ giữ mức tăng thêm dưới 0,03% tổng số tham số.
 
 ### 2.6. Cấu hình huấn luyện đối chứng
 
@@ -402,15 +402,15 @@ Bảng 2.4: Cấu hình huấn luyện dùng chung cho các mô hình đối ch�
 
 | Nhóm cấu hình | Giá trị thiết lập | Căn cứ kỹ thuật |
 |---|---|---|
-| Trọng số khởi tạo | Trọng số YOLO26n huấn luyện trên MS COCO | Các tầng tương ứng được nạp từ checkpoint COCO; nhánh $P_2$ và các phần thay đổi được khởi tạo theo cùng quy trình |
+| Trọng số khởi tạo | Trọng số YOLO26n huấn luyện trên MS COCO | Các tầng tương ứng nạp từ checkpoint COCO; nhánh $P_2$ và các phần mở rộng khởi tạo đồng nhất |
 | Độ phân giải đầu vào | $1280 \times 1280$ (*letterbox* giữ tỉ lệ) | Bội số 32; đảm bảo lưới $P_2$ đạt $320 \times 320$ |
-| Thời lượng & Batch size | 80 epoch, batch size 16, FP16 AMP | Thống nhất batch size 16 trên GPU NVIDIA L4 24 GB |
+| Thời lượng & Batch size | 80 epoch, batch size 16, FP16 AMP | Phù hợp bộ nhớ GPU NVIDIA L4 24 GB và đồng nhất giữa các mô hình |
 | Bộ tối ưu & Lịch học | AdamW [29], $\text{lr}_0 = 0{,}0015$, $\text{lrf} = 0{,}05$ (cosine), *warmup* 3 epoch | Tinh chỉnh trọng số tiền huấn luyện ổn định mà không phá vỡ các tầng Backbone đầu |
 | Tăng cường dữ liệu | Lật ngang $0{,}5$, dịch $0{,}05$, tỉ lệ $0{,}15$, HSV $(0{,}005; 0{,}10; 0{,}15)$; tắt Mosaic & MixUp | Tránh làm giảm thêm kích thước biểu kiến của các đối tượng cực nhỏ |
 | Tham số TAL dùng chung | $\alpha = 0{,}5$, $\beta = 4{,}0$ cho Base, NWD và GauCon | Giữ nguyên hệ số căn chỉnh giữa các cấu hình đối chứng |
-| Tham số GauCon & DW-TAL | Kích hoạt $P_2, P_3$, bật FG-Gate; $\tau_{\mathrm{px}} = 20{,}0$, $\beta_{\mathrm{px}} = 3{,}5$, $\beta_{\mathrm{box}}$ khởi tạo 0,06, $\lambda_{\mathrm{tal}} = 0{,}45$, $\lambda_{\mathrm{reg}} = 0{,}20$, $\lambda_{\mathrm{dist}} = 0{,}25$ | Khoanh vùng tác động vào dải $\le 20$ px trên $P_2, P_3$ |
-| Cấu hình đối chứng NWD | Trọng số gán nhãn $\alpha_{\mathrm{NWD}} = 0{,}50$, trọng số mất mát $\lambda_{\mathrm{NWD}} = 0{,}50$, $C = 12{,}8$ px | Các giá trị được cố định trong cấu hình thực nghiệm để so sánh với GauCon |
-| Chọn mô hình đánh giá | Chọn mô hình tốt nhất theo $mAP_{50}$ trên 84 ảnh kiểm định (*val*), seed = 42 | Tập kiểm tra (*test*) 786 ảnh chỉ chạy đánh giá một lần sau khi kết thúc huấn luyện |
+| Tham số GauCon & DW-TAL | Kích hoạt $P_2, P_3$, bật FG-Gate; $\tau_{\mathrm{px}} = 20{,}0$, $\beta_{\mathrm{px}} = 3{,}5$, $\beta_{\mathrm{box}}$ khởi tạo 0,06, $\lambda_{\mathrm{tal}} = 0{,}45$, $\lambda_{\mathrm{reg}} = 0{,}20$, $\lambda_{\mathrm{dist}} = 0{,}25$ | Tập trung vào dải kích thước $\le 20$ px trên $P_2, P_3$ |
+| Cấu hình đối chứng NWD | Trọng số gán nhãn $\alpha_{\mathrm{NWD}} = 0{,}50$, trọng số mất mát $\lambda_{\mathrm{NWD}} = 0{,}50$, $C = 12{,}8$ px | Thiết lập chuẩn theo đề xuất của NWD [13, 14] |
+| Chọn mô hình đánh giá | Chọn mô hình tốt nhất theo $mAP_{50}$ trên 84 ảnh kiểm định (*val*), seed = 42 | Đánh giá cuối cùng thực hiện độc lập trên 786 ảnh kiểm tra (*test*) |
 
 ---
 

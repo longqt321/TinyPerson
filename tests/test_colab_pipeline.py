@@ -138,3 +138,36 @@ def test_resolve_lang_targets() -> None:
         ("en", [Path("paper/figures")]),
         ("vi", [Path("docs/report/figures")]),
     ]
+
+
+def test_hf_upload_folder_kwargs_compatible(tmp_path: Path) -> None:
+    import inspect
+
+    from huggingface_hub import HfApi
+
+    from tinydet.utils.runtime import _upload_folder_with_retry
+
+    sig = inspect.signature(HfApi.upload_folder)
+    assert "multi_commits" not in sig.parameters
+
+    calls: list[dict[str, object]] = []
+
+    class _FakeApi:
+        def upload_folder(self, **kwargs: object) -> None:
+            sig.bind(None, **kwargs)
+            calls.append(kwargs)
+
+        def file_exists(self, **_kwargs: object) -> bool:
+            return True
+
+    (tmp_path / "metrics").mkdir()
+    (tmp_path / "metrics" / "eval_complete.flag").write_text("done\n", encoding="utf-8")
+    _upload_folder_with_retry(
+        _FakeApi(),
+        folder_path=tmp_path,
+        path_in_repo="exp/run",
+        repo_id="user/repo",
+        commit_message="test",
+        required_files=["metrics/eval_complete.flag"],
+    )
+    assert len(calls) == 1
