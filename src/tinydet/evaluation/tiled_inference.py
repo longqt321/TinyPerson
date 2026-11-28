@@ -162,7 +162,7 @@ def predict_tiled_image(
         batch=max(1, min(len(crops), 32)),
         conf=conf,
         device=device,
-        half=use_half,
+        quantize="fp16" if use_half else None,
         verbose=False,
     )
 

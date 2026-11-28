@@ -287,7 +287,7 @@ def _predict_split_boxes(
             batch=max(1, min(batch_size, 16)),
             conf=conf,
             max_det=max_det,
-            half=use_half,
+            quantize="fp16" if use_half else None,
             verbose=False,
         )
         for res in results:
@@ -349,7 +349,7 @@ def _predict_native_fullres_boxes(
                     batch=1,
                     conf=conf,
                     max_det=max_det,
-                    half=use_half,
+                    quantize="fp16" if use_half else None,
                     verbose=False,
                 )
                 for res in results:
@@ -375,7 +375,13 @@ def _predict_native_fullres_boxes(
     return output_json
 
 
-def run_post_training_evaluation(run: Path, dataset_yaml: Path, config: ExperimentConfig) -> None:
+def run_post_training_evaluation(
+    run: Path,
+    dataset_yaml: Path,
+    config: ExperimentConfig,
+    *,
+    force: bool = False,
+) -> None:
     """Execute hardware profiler + full benchmark/diagnostic suite so every run is paper-ready."""
     from tinydet.evaluation.benchmark import benchmark as run_hw_benchmark
     from tinydet.evaluation.coco_benchmark import evaluate_coco_suite
@@ -395,16 +401,20 @@ def run_post_training_evaluation(run: Path, dataset_yaml: Path, config: Experime
         print(f"[auto-eval] No best.pt found in {run}; skipping evaluation.", flush=True)
         return
 
-    print("[auto-eval] 1/3 Measuring Pre-Fuse vs Post-Fuse hardware complexity & latency...", flush=True)
-    try:
-        hw = run_hw_benchmark(run)
-        print(
-            f"[auto-eval] Hardware: fused_params={hw['parameters_fused']:,}, "
-            f"GFLOPs={hw['gflops']}@{hw['imgsz']}, latency={hw['latency_ms']}ms ({hw['fps']} FPS)",
-            flush=True,
-        )
-    except Exception as exc:  # noqa: BLE001
-        print(f"[auto-eval] Warning: hardware benchmark failed: {exc}", flush=True)
+    base_eval_done = (metrics_dir / "eval_complete.flag").is_file() and not force
+    if not base_eval_done:
+        print("[auto-eval] 1/3 Measuring Pre-Fuse vs Post-Fuse hardware complexity & latency...", flush=True)
+        try:
+            hw = run_hw_benchmark(run)
+            print(
+                f"[auto-eval] Hardware: fused_params={hw['parameters_fused']:,}, "
+                f"GFLOPs={hw['gflops']}@{hw['imgsz']}, latency={hw['latency_ms']}ms ({hw['fps']} FPS)",
+                flush=True,
+            )
+        except Exception as exc:  # noqa: BLE001
+            print(f"[auto-eval] Warning: hardware benchmark failed: {exc}", flush=True)
+    else:
+        print("[auto-eval] Base eval_complete.flag already present; skipping 1/3 & 2/3 to run missing evals.", flush=True)
 
     ds_cfg = yaml.safe_load(dataset_yaml.read_text()) or {}
     ds_root = Path(ds_cfg.get("path", dataset_yaml.parent))
@@ -416,103 +426,105 @@ def run_post_training_evaluation(run: Path, dataset_yaml: Path, config: Experime
     batch_sz = int(config.train.get("batch", 16))
 
     if slug == "tinyperson-yolo-v2":
-        print("[auto-eval] 2/3 Scoring TinyPerson val & test splits (WACV ignore-aware + TIDE/Crowded)...", flush=True)
-        train_ann = ann_dir / "tiny_set_train.json"
-        val_ann = ann_dir / "tiny_set_val.json"
-        if not val_ann.is_file() and train_ann.is_file():
-            val_ann = subset_annotations_to_split(
-                train_ann, dataset_yaml, "val", metrics_dir / "annotations_val.json"
-            )
-        if val_ann.is_file():
-            val_imgs = dataset_images(dataset_yaml, "val")
-            val_pred = _predict_split_boxes(
-                checkpoint, val_imgs, metrics_dir / "val_predictions.json",
-                imgsz=imgsz, batch_size=batch_sz, max_det=200,
-            )
-            tp_val = evaluate_tinyperson(val_ann, val_pred, class_mode="merge")
-            write_json(metrics_dir / "tinyperson_val.json", tp_val)
-
         test_ann = ann_dir / "tiny_set_test.json"
         test_imgs = dataset_images(dataset_yaml, "test")
-        if test_ann.is_file() and test_imgs:
-            test_pred = _predict_split_boxes(
-                checkpoint, test_imgs, metrics_dir / "test_predictions.json",
-                imgsz=imgsz, batch_size=batch_sz, max_det=200,
-            )
-            tp_test = evaluate_tinyperson(test_ann, test_pred, class_mode="merge")
-            write_json(metrics_dir / "tinyperson_test.json", tp_test)
-            coco_test = evaluate_coco_suite(test_ann, test_pred, collapse_single_class=True)
-            write_json(metrics_dir / "coco_test_suite.json", coco_test)
-            print(
-                f"[auto-eval] TinyPerson TEST (Full-1280): all AP@0.50={tp_test['all']['AP@0.50']:.4f} | "
-                f"tiny AP@0.50={tp_test['tiny']['AP@0.50']:.4f} | "
-                f"tiny1 AP@0.50={tp_test['tiny1']['AP@0.50']:.4f} | "
-                f"AP@0.75={tp_test['all']['AP@0.75']:.4f} | MR@0.50={tp_test['all']['MR@0.50']:.4f}",
-                flush=True,
-            )
 
-            # Also score official TOV native-resolution Tiled Slicing (640x512, overlap=100)
-            from ultralytics import YOLO
-
-            from tinydet.evaluation.tiled_inference import (
-                TILE_H,
-                TILE_OVERLAP,
-                TILE_W,
-                predict_tiled_image,
-            )
-            from tinydet.models.ultralytics import register_ultralytics_modules
-
-            register_ultralytics_modules()
-            tiled_model = YOLO(str(checkpoint))
-            tiled_dev = "cuda:0" if __import__("torch").cuda.is_available() else "cpu"
-            tiled_rows: list[dict[str, Any]] = []
-            for img_p in test_imgs:
-                t_boxes, t_scores, t_clses = predict_tiled_image(
-                    tiled_model,
-                    img_p,
-                    tile_w=TILE_W,
-                    tile_h=TILE_H,
-                    overlap=TILE_OVERLAP,
-                    conf=0.001,
-                    device=tiled_dev,
+        if not base_eval_done:
+            print("[auto-eval] 2/3 Scoring TinyPerson val & test splits (WACV ignore-aware + TIDE/Crowded)...", flush=True)
+            train_ann = ann_dir / "tiny_set_train.json"
+            val_ann = ann_dir / "tiny_set_val.json"
+            if not val_ann.is_file() and train_ann.is_file():
+                val_ann = subset_annotations_to_split(
+                    train_ann, dataset_yaml, "val", metrics_dir / "annotations_val.json"
                 )
-                tiled_rows.append({
-                    "path": str(img_p.resolve()),
-                    "boxes": t_boxes,
-                    "scores": t_scores,
-                    "classes": t_clses,
-                })
-            tiled_pred_path = metrics_dir / "test_predictions_tiled.json"
-            write_json(tiled_pred_path, {"images": tiled_rows})
-            tp_tiled = evaluate_tinyperson(test_ann, tiled_pred_path, class_mode="merge")
-            write_json(metrics_dir / "tinyperson_test_tiled.json", tp_tiled)
-            coco_tiled = evaluate_coco_suite(test_ann, tiled_pred_path, collapse_single_class=True)
-            write_json(metrics_dir / "coco_test_tiled_suite.json", coco_tiled)
-            print(
-                f"[auto-eval] TinyPerson TEST (Tiled-640x512): all AP@0.50={tp_tiled['all']['AP@0.50']:.4f} | "
-                f"tiny AP@0.50={tp_tiled['tiny']['AP@0.50']:.4f} | "
-                f"tiny1 AP@0.50={tp_tiled['tiny1']['AP@0.50']:.4f} | "
-                f"AP@0.75={tp_tiled['all']['AP@0.75']:.4f} | MR@0.50={tp_tiled['all']['MR@0.50']:.4f}",
-                flush=True,
-            )
+            if val_ann.is_file():
+                val_imgs = dataset_images(dataset_yaml, "val")
+                val_pred = _predict_split_boxes(
+                    checkpoint, val_imgs, metrics_dir / "val_predictions.json",
+                    imgsz=imgsz, batch_size=batch_sz, max_det=200,
+                )
+                tp_val = evaluate_tinyperson(val_ann, val_pred, class_mode="merge")
+                write_json(metrics_dir / "tinyperson_val.json", tp_val)
 
-            native_pred_path = metrics_dir / "test_predictions_native.json"
-            if not (metrics_dir / "eval_native_complete.flag").is_file():
-                print("[auto-eval] 3/4 Running Native Full-Res (unresized 1:1, stride-32 pad, NMS-free)...", flush=True)
-                _predict_native_fullres_boxes(checkpoint, test_imgs, native_pred_path, max_det=1000)
-                tp_native = evaluate_tinyperson(test_ann, native_pred_path, class_mode="merge")
-                write_json(metrics_dir / "tinyperson_test_native.json", tp_native)
-                coco_native = evaluate_coco_suite(test_ann, native_pred_path, collapse_single_class=True)
-                write_json(metrics_dir / "coco_test_native_suite.json", coco_native)
-                (metrics_dir / "eval_native_complete.flag").write_text("completed\n")
+            if test_ann.is_file() and test_imgs:
+                test_pred = _predict_split_boxes(
+                    checkpoint, test_imgs, metrics_dir / "test_predictions.json",
+                    imgsz=imgsz, batch_size=batch_sz, max_det=200,
+                )
+                tp_test = evaluate_tinyperson(test_ann, test_pred, class_mode="merge")
+                write_json(metrics_dir / "tinyperson_test.json", tp_test)
+                coco_test = evaluate_coco_suite(test_ann, test_pred, collapse_single_class=True)
+                write_json(metrics_dir / "coco_test_suite.json", coco_test)
                 print(
-                    f"[auto-eval] TinyPerson TEST (Native 1:1): all AP@0.50={tp_native['all']['AP@0.50']:.4f} | "
-                    f"tiny AP@0.50={tp_native['tiny']['AP@0.50']:.4f} | "
-                    f"tiny1 AP@0.50={tp_native['tiny1']['AP@0.50']:.4f} | "
-                    f"AP@0.75={tp_native['all']['AP@0.75']:.4f} | MR@0.50={tp_native['all']['MR@0.50']:.4f}",
+                    f"[auto-eval] TinyPerson TEST (Full-1280): all AP@0.50={tp_test['all']['AP@0.50']:.4f} | "
+                    f"tiny AP@0.50={tp_test['tiny']['AP@0.50']:.4f} | "
+                    f"tiny1 AP@0.50={tp_test['tiny1']['AP@0.50']:.4f} | "
+                    f"AP@0.75={tp_test['all']['AP@0.75']:.4f} | MR@0.50={tp_test['all']['MR@0.50']:.4f}",
                     flush=True,
                 )
-    else:
+
+                # Also score official TOV native-resolution Tiled Slicing (640x512, overlap=100)
+                from ultralytics import YOLO
+
+                from tinydet.evaluation.tiled_inference import (
+                    TILE_H,
+                    TILE_OVERLAP,
+                    TILE_W,
+                    predict_tiled_image,
+                )
+                from tinydet.models.ultralytics import register_ultralytics_modules
+
+                register_ultralytics_modules()
+                tiled_model = YOLO(str(checkpoint))
+                tiled_dev = "cuda:0" if __import__("torch").cuda.is_available() else "cpu"
+                tiled_rows: list[dict[str, Any]] = []
+                for img_p in test_imgs:
+                    t_boxes, t_scores, t_clses = predict_tiled_image(
+                        tiled_model,
+                        img_p,
+                        tile_w=TILE_W,
+                        tile_h=TILE_H,
+                        overlap=TILE_OVERLAP,
+                        conf=0.001,
+                        device=tiled_dev,
+                    )
+                    tiled_rows.append({
+                        "path": str(img_p.resolve()),
+                        "boxes": t_boxes,
+                        "scores": t_scores,
+                        "classes": t_clses,
+                    })
+                tiled_pred_path = metrics_dir / "test_predictions_tiled.json"
+                write_json(tiled_pred_path, {"images": tiled_rows})
+                tp_tiled = evaluate_tinyperson(test_ann, tiled_pred_path, class_mode="merge")
+                write_json(metrics_dir / "tinyperson_test_tiled.json", tp_tiled)
+                coco_tiled = evaluate_coco_suite(test_ann, tiled_pred_path, collapse_single_class=True)
+                write_json(metrics_dir / "coco_test_tiled_suite.json", coco_tiled)
+                print(
+                    f"[auto-eval] TinyPerson TEST (Tiled-640x512): all AP@0.50={tp_tiled['all']['AP@0.50']:.4f} | "
+                    f"tiny AP@0.50={tp_tiled['tiny']['AP@0.50']:.4f} | "
+                    f"tiny1 AP@0.50={tp_tiled['tiny1']['AP@0.50']:.4f} | "
+                    f"AP@0.75={tp_tiled['all']['AP@0.75']:.4f} | MR@0.50={tp_tiled['all']['MR@0.50']:.4f}",
+                    flush=True,
+                )
+
+        if test_ann.is_file() and test_imgs and (not (metrics_dir / "eval_native_complete.flag").is_file() or force):
+            native_pred_path = metrics_dir / "test_predictions_native.json"
+            print("[auto-eval] 3/4 Running Native Full-Res (unresized 1:1, stride-32 pad, NMS-free)...", flush=True)
+            _predict_native_fullres_boxes(checkpoint, test_imgs, native_pred_path, max_det=1000)
+            tp_native = evaluate_tinyperson(test_ann, native_pred_path, class_mode="merge")
+            write_json(metrics_dir / "tinyperson_test_native.json", tp_native)
+            coco_native = evaluate_coco_suite(test_ann, native_pred_path, collapse_single_class=True)
+            write_json(metrics_dir / "coco_test_native_suite.json", coco_native)
+            (metrics_dir / "eval_native_complete.flag").write_text("completed\n")
+            print(
+                f"[auto-eval] TinyPerson TEST (Native 1:1): all AP@0.50={tp_native['all']['AP@0.50']:.4f} | "
+                f"tiny AP@0.50={tp_native['tiny']['AP@0.50']:.4f} | "
+                f"tiny1 AP@0.50={tp_native['tiny1']['AP@0.50']:.4f} | "
+                f"AP@0.75={tp_native['all']['AP@0.75']:.4f} | MR@0.50={tp_native['all']['MR@0.50']:.4f}",
+                flush=True,
+            )
+    elif not base_eval_done:
         print("[auto-eval] 2/3 Scoring VisDrone val & test-dev splits (COCO-100 + VisDrone-500 + TIDE)...", flush=True)
         for split_key, ann_name, out_name in (
             ("val", "visdrone_val_coco.json", "coco_val_suite.json"),

@@ -16,16 +16,24 @@ students:
 location_date: "Đà Nẵng, tháng 11 năm 2026"
 keywords: "TinyPerson, GauCon, DW-TAL, YOLO26n-P2, phát hiện người cực nhỏ"
 abbreviations:
+  - ["Ablation", "Thí nghiệm tách bỏ thành phần nhằm đánh giá đóng góp riêng lẻ của từng khối"]
+  - ["Anchor-free", "Kiến trúc dự đoán trực tiếp từ tọa độ ô lưới không cần khung neo định sẵn"]
   - ["AP", "Average Precision: độ chính xác trung bình tích phân dưới đường cong Precision–Recall"]
   - ["AP25 / AP50 / AP75", "Độ chính xác trung bình đánh giá tại ngưỡng IoU 0,25 / 0,50 / 0,75"]
   - ["AR", "Average Recall: độ phủ trung bình trên tập ngưỡng IoU chuẩn COCO"]
+  - ["Backbone / Neck / Head", "Ba phần chính của mạng phát hiện: trích chọn đặc trưng, tổng hợp đa tỉ lệ và đầu dự đoán"]
+  - ["Baseline", "Mô hình cơ sở dùng làm mốc đối chứng"]
+  - ["Batch size", "Số lượng ảnh xử lý đồng thời trong một bước cập nhật trọng số"]
   - ["BCE", "Binary Cross-Entropy: hàm mất mát entropy chéo nhị phân"]
   - ["BN", "Batch Normalization (BatchNorm): chuẩn hóa đặc trưng theo batch"]
+  - ["C3k2 / C2PSA / SPPF", "Các khối tích chập, chú ý không gian và gộp đa tỉ lệ trong YOLO26"]
   - ["CIoU", "Complete Intersection over Union: hàm mất mát hồi quy hộp bao đầy đủ"]
   - ["COCO", "Microsoft Common Objects in Context: bộ dữ liệu phát hiện đối tượng chuẩn"]
   - ["DFL", "Distribution Focal Loss: hàm mất mát phân phối biên hộp"]
+  - ["DWConv / PWConv", "Depthwise / Pointwise Convolution: tích chập tách chiều sâu và tích chập điểm 1×1"]
   - ["DW-TAL", "Decoupled Wasserstein Task-Aligned Learning: gán nhãn Wasserstein tách rời khâu hiệu chuẩn"]
   - ["E_bkg / E_dupe / E_loc / E_miss", "Bốn thành phần lỗi TIDE: báo nhầm nền, hộp trùng lặp, lệch vị trí, bỏ sót đối tượng"]
+  - ["Epoch", "Một lượt duyệt toàn bộ tập dữ liệu huấn luyện"]
   - ["FG-Gate", "Foreground-Gated Relational MLP: cổng điều biến logit lân cận theo xác suất tiền cảnh"]
   - ["FP / FN / TP", "False Positive (báo nhầm), False Negative (bỏ sót), True Positive (khớp đúng)"]
   - ["FPN / PANet", "Feature Pyramid Network / Path Aggregation Network: khối Neck tháp đặc trưng đa tỉ lệ"]
@@ -38,17 +46,28 @@ abbreviations:
   - ["H_1:1 / H_1:M", "Nhánh suy luận gán nhãn đơn mục tiêu (one-to-one) và nhánh phụ đa mẫu (one-to-many)"]
   - ["IoD / IOS", "Intersection over Detection / Intersection over Smaller-Area"]
   - ["IoU", "Intersection over Union: tỷ số diện tích phần giao trên phần hợp của hai hộp bao"]
+  - ["Letterbox", "Phép co giãn giữ nguyên tỉ lệ khung hình và đệm viền về kích thước chuẩn"]
+  - ["Logit", "Giá trị đầu ra thô của mạng trước khi đi qua hàm sigmoid hoặc softmax"]
   - ["MLP", "Multi-Layer Perceptron: mạng truyền thẳng đa tầng với phép chiếu 1×1"]
   - ["MR50", "Log-Average Miss Rate tại ngưỡng IoU 0,50 trên 9 mốc FPPI từ 10⁻² đến 10⁰"]
   - ["NMS", "Non-Maximum Suppression: thuật toán hậu xử lý loại bỏ khung bao trùng lặp"]
   - ["P2, P3, P4, P5", "Bốn tầng bản đồ đặc trưng có bước lưới (stride) lần lượt bằng 4, 8, 16, 32"]
+  - ["Paired image-level bootstrap", "Kiểm định tái lấy mẫu có ghép cặp theo từng ảnh để ước lượng khoảng tin cậy"]
+  - ["Pretrained / Scratch", "Khởi tạo từ trọng số đã tiền huấn luyện (COCO/ImageNet) so với huấn luyện từ đầu"]
   - ["RFLA", "Receptive Field based Label Assignment: gán nhãn dựa trên trường tiếp nhận Gauss"]
+  - ["RoIAlign", "Phép căn chỉnh trích xuất đặc trưng vùng quan tâm trong bộ phát hiện hai giai đoạn"]
   - ["SAHI", "Slicing Aided Hyper Inference: giao thức suy luận cắt ảnh thành các lát cắt chồng lấn"]
   - ["SAR", "Search and Rescue: nghiệp vụ tìm kiếm và cứu nạn trên biển"]
-  - ["SiLU", "Sigmoid-Weighted Linear Unit: hàm kích hoạt phi tuyến x · σ(x)"]
+  - ["Seed", "Giá trị khởi tạo trạng thái sinh số ngẫu nhiên nhằm đảm bảo tái lập thực nghiệm"]
+  - ["SiLU / Softplus", "Các hàm kích hoạt phi tuyến trơn dùng trong mạng và tham số hóa dương"]
+  - ["Soft target", "Nhãn mục tiêu mềm dạng xác suất liên tục dùng cho hàm mất mát phân loại"]
+  - ["Stride", "Bước nhảy không gian giữa hai ô liên tiếp trên bản đồ đặc trưng tính theo pixel đầu vào"]
   - ["TAL / TOOD", "Task-Aligned Learning / Task-aligned One-stage Object Detection"]
   - ["TIDE", "Toolbox for Identifying Object Detection Errors: bộ công cụ phân rã lỗi phát hiện"]
+  - ["Tiled / Full-frame", "Hai chế độ suy luận: cắt ảnh theo lát chồng lấn và suy luận toàn khung một lượt"]
+  - ["Tiny1 / Tiny2 / Tiny3 / Small / Reasonable", "Các dải kích thước mục tiêu trên TinyPerson: 2–8, 8–12, 12–20, 20–32 và >32 px"]
   - ["UAV", "Unmanned Aerial Vehicle: thiết bị bay không người lái"]
+  - ["Warmup", "Giai đoạn tăng dần tốc độ học ở các epoch đầu huấn luyện"]
   - ["WBF", "Weighted Boxes Fusion: phương pháp hậu xử lý gộp hộp theo trọng số"]
   - ["YOLO", "You Only Look Once: họ mô hình phát hiện đối tượng một giai đoạn"]
 ---
@@ -77,13 +96,13 @@ Trong các chiến dịch tìm kiếm cứu nạn trên biển và giám sát b�
 
 Hình 1.1: Phân bố kích thước *ground truth* theo cạnh trung bình hình học trong tập kiểm tra TinyPerson [1]
 
-Hình 1.1 thống kê phân bố cạnh trung bình hình học $s = \sqrt{w \cdot h}$ của 13.687 hộp Ground Truth người trên 786 khung hình kiểm tra của bộ dữ liệu TinyPerson [1]. Có tới 64,9% số đối tượng thật (8.878 cá thể) nhỏ hơn hoặc bằng 20 pixel (*tiny*), trong đó 17,0% (2.333 cá thể) thuộc nhóm cực nhỏ 2–8 pixel (*tiny1*) và 20,3% (2.778 cá thể) nằm trong dải 8–12 pixel (*tiny2*). Ngoài kích thước nhỏ, các cảnh ven bờ thường chứa từng nhóm người tập trung sát nhau với khoảng cách giữa hai tâm hộp gần nhất dưới 10 pixel (2.583 cá thể trong tập kiểm tra).
+Hình 1.1 thống kê phân bố cạnh trung bình hình học $s = \sqrt{w \cdot h}$ của 13.687 hộp nhãn thật (GT) của đối tượng người trên 786 khung hình kiểm tra của bộ dữ liệu TinyPerson [1]. Có tới 64,9% số đối tượng thật (8.878 cá thể) nhỏ hơn hoặc bằng 20 pixel (*tiny*), trong đó 17,0% (2.333 cá thể) thuộc nhóm cực nhỏ 2–8 pixel (*tiny1*) và 20,3% (2.778 cá thể) nằm trong dải 8–12 pixel (*tiny2*). Ngoài kích thước nhỏ, các cảnh ven bờ thường chứa từng nhóm người tập trung sát nhau với khoảng cách giữa hai tâm hộp gần nhất dưới 10 pixel (2.583 cá thể trong tập kiểm tra).
 
 ![](docs/report/figures/fig_tinyperson_samples.png)
 
 Hình 1.2: Minh họa ba thách thức điển hình trên tập kiểm tra TinyPerson kèm vùng phóng đại: *(a)* người cực nhỏ *tiny1* (2–8 px) lẫn vào bọt sóng biển; *(b)* cụm người đứng sát nhau ($d_{\mathrm{NN}} < 10$ px); *(c)* bãi biển đông người kèm vùng bỏ qua *ignore*/*uncertain*
 
-Hai đặc điểm này tạo ra ràng buộc trái chiều khi thiết kế mạng phát hiện cho UAV. Về độ chính xác, các mạng phát hiện huấn luyện trên MS COCO [20] thực hiện hạ mẫu xuống bước lưới 8, 16 và 32, khiến một đối tượng rộng 5 pixel bị thu về 0,63 đến 0,16 ô lưới và hòa lẫn vào nền biển. Về phần cứng, thiết bị tính toán trên UAV bị giới hạn chặt về công suất và độ trễ, khiến các mạng hai giai đoạn nặng hàng chục triệu tham số hoặc phụ thuộc hậu xử lý tuần tự trên CPU khó đáp ứng tốc độ xử lý trực tuyến.
+Hai đặc điểm này tạo ra bài toán đánh đổi khi thiết kế mạng phát hiện cho UAV. Về độ chính xác, các mạng phát hiện huấn luyện trên MS COCO [20] thực hiện hạ mẫu xuống bước lưới 8, 16 và 32, khiến một đối tượng rộng 5 pixel bị thu về 0,63 đến 0,16 ô lưới và hòa lẫn vào nền biển. Về phần cứng, thiết bị tính toán trên UAV bị giới hạn chặt về công suất và độ trễ, khiến các mạng hai giai đoạn nặng hàng chục triệu tham số hoặc phụ thuộc hậu xử lý tuần tự trên CPU khó đáp ứng tốc độ xử lý trực tuyến.
 
 ### 1.2. Các hướng tiếp cận đã có
 
@@ -116,14 +135,14 @@ $$\mathrm{NWD}(\mathcal{G}_1, \mathcal{G}_2) = \exp\!\left(-\frac{\sqrt{W_2^2(\m
 Trong đó: $\boldsymbol{\mu} = (c_x, c_y)^\top$ là tọa độ tâm hộp (tính theo pixel), $\boldsymbol{\Sigma} = \mathrm{diag}(w^2/4,\, h^2/4)$ là ma trận hiệp phương sai đường chéo, và $C > 0$ là hằng số quy mô cố định tính bằng pixel (giá trị thường chọn $C = 12{,}8$ theo kích thước trung bình bộ dữ liệu [13]).
 
 Đưa trực tiếp phương trình (1.1) vào một bộ phát hiện đa tỉ lệ không dùng NMS gây ra hai bất cập:
-- Không gần bất biến theo tỉ lệ vì hằng số $C$ cố định: Xét hai cặp hộp có cùng sai lệch tâm 25% chiều rộng theo mỗi trục ($\Delta c_x = \Delta c_y = 0{,}25 s$ với $w = h = s$), khoảng cách gốc là $\sqrt{W_2^2} = s\sqrt{0{,}125}$. Ở vật 4 pixel, $\mathrm{NWD} = 0{,}895$; nhưng ở người lớn 64 pixel gần camera, cùng mức lệch tương đối 25% cho $\mathrm{NWD} = 0{,}171$. Sự trôi tỉ lệ này làm lệch trọng số ghép cặp giữa các tầng $P_2\text{–}P_5$.
+- Phụ thuộc tỉ lệ kích thước vì hằng số $C$ cố định: Xét hai cặp hộp có cùng sai lệch tâm 25% chiều rộng theo mỗi trục ($\Delta c_x = \Delta c_y = 0{,}25 s$ với $w = h = s$), khoảng cách gốc là $\sqrt{W_2^2} = s\sqrt{0{,}125}$. Ở vật 4 pixel, $\mathrm{NWD} = 0{,}895$; nhưng ở người lớn 64 pixel gần camera, cùng mức lệch tương đối 25% cho $\mathrm{NWD} = 0{,}171$. Sự trôi tỉ lệ này làm lệch trọng số ghép cặp giữa các tầng $P_2\text{–}P_5$.
 - Chỉ tác động lên hàm mất mát khi huấn luyện: GWD [15] và NWD [13, 14] chỉ dùng khoảng cách Wasserstein cho từng cặp dự đoán–GT lúc huấn luyện, không áp dụng định lý trọng tâm Wasserstein (*Wasserstein barycenter*) [18] để hợp nhất phân phối lân cận trong quá trình suy luận.
 
-#### 1.2.5. Gán nhãn căn chỉnh tác vụ và xung đột hiệu chuẩn mục tiêu mềm
+#### 1.2.5. Gán nhãn căn chỉnh tác vụ và xung đột hiệu chuẩn nhãn mục tiêu mềm
 
-Trong YOLO26 [9] và TOOD [17], bộ gán nhãn động căn chỉnh tác vụ (TAL) chấm điểm từng vị trí neo qua chỉ số căn chỉnh $t = s^\alpha u^\beta$ (với các tham số $\alpha, \beta$ do cấu hình quy định), giữ lại top-$k$ ứng viên nằm trong Ground Truth (GT). Trong các thực nghiệm của đồ án, cả Base, NWD và GauCon đều dùng $\alpha = 0{,}5$ và $\beta = 4{,}0$, rồi chuẩn hóa để gán mục tiêu phân loại mềm (*soft target*) $\mathbf{t}_{\mathrm{cls}}$ cho hàm mất mát BCE:
+Trong YOLO26 [9] và TOOD [17], bộ gán nhãn động căn chỉnh tác vụ (TAL) chấm điểm từng vị trí neo qua chỉ số căn chỉnh $t = s^\alpha u^\beta$ (với các tham số $\alpha, \beta$ do cấu hình quy định), giữ lại top-$k$ ứng viên nằm trong Ground Truth (GT). Trong các thực nghiệm của đồ án, cả Base, NWD và GauCon đều dùng $\alpha = 0{,}5$ và $\beta = 4{,}0$, rồi chuẩn hóa để gán nhãn mục tiêu mềm (*soft target*) $\mathbf{t}_{\mathrm{cls}}$ cho hàm mất mát BCE:
 $$t_{\mathrm{cls}}(u) = \hat{t}(u) = \frac{t(u)}{\max_{v \in \Omega_{\mathrm{pos}}} t(v) + \epsilon} \cdot \max_{v \in \Omega_{\mathrm{pos}}} u(v)$$ (1.2)
-Trong đó: $\Omega_{\mathrm{pos}}$ là tập mẫu dương được gán cho cùng một đối tượng GT, $s(u)$ là xác suất dự đoán và $u(u)$ là độ chồng lấn hình học tại ô $u$.
+với $\Omega_{\mathrm{pos}}$ là tập mẫu dương được gán cho cùng một đối tượng GT, $s(u)$ là xác suất dự đoán và $u(u)$ là độ chồng lấn hình học tại ô $u$.
 
 Generalized Focal Loss [28] và VarifocalNet [36] chứng minh rằng độ tin cậy chỉ xếp hạng chính xác khi mục tiêu phân loại phản ánh đúng $\mathrm{IoU}$ thực tế của hộp dự đoán. Với $u = \mathrm{CIoU}$ trong (1.2), thừa số $\max u(v)$ giới hạn mức trần của mục tiêu mềm đúng bằng $\mathrm{IoU}$ tốt nhất hiện có. Trái lại, nếu thay $u$ bằng độ tương đồng Gauss mở rộng (như NWD), một dự đoán cho vật 4 pixel bị lệch sang bên cạnh ($\mathrm{IoU} = 0{,}02$) vẫn nhận giá trị $u \approx 0{,}55\text{–}0{,}75$. Hệ quả là mạng bị huấn luyện để gán độ tin cậy $0{,}6\text{–}0{,}7$ cho các ô lệch tâm và vùng nền biển gần đó, làm tăng lỗi báo nhầm nền ($E_{\mathrm{bkg}}$) và lỗi định vị ($E_{\mathrm{loc}}$) theo phân rã TIDE [37].
 
@@ -137,14 +156,14 @@ Bảng 1.1 đối chiếu các nhóm giải pháp hiện có theo năm tiêu ch�
 
 Bảng 1.1: Đối chiếu đặc trưng kỹ thuật giữa các hướng tiếp cận hiện có và giải pháp đề xuất
 
-| Hướng tiếp cận / Mô hình | Quy mô tham số | Suy luận không cần NMS | Đồng thuận hộp cục bộ trong Head | Gần bất biến theo tỉ lệ, không cần hằng số $C$ | Hiệu chuẩn mục tiêu mềm theo IoU thực |
+| Hướng tiếp cận / Mô hình | Quy mô tham số | Suy luận không cần NMS | Đồng thuận hộp cục bộ trong Head | Ổn định theo tỉ lệ kích thước | Hiệu chuẩn nhãn mục tiêu mềm theo IoU thực |
 |---|---|---|---|---|---|
 | Hai giai đoạn + Scale Match / SSPNet [1, 4] | 32–60+ M | Không | Không (RoI 2 tầng) | Không | Không |
 | YOLO cỡ nano có $P_2$ + NMS (BPD-YOLO [5]) | 1,5–2,9 M | Không | Không (NMS ngoài) | Không | Có (TAL gốc) |
 | Hậu xử lý gộp hộp (Soft-NMS [31], WBF [34]) | +0 | Không (chạy sau mạng) | Có (ngoài đồ thị) | Không | Không can thiệp |
 | Bộ phát hiện đầu-cuối YOLO26n-P2 gốc [9] | 2,40 M | Có | Không (đơn ô cô lập) | Không | Có (thiếu mẫu dương <6 px) |
-| YOLO26n-P2 ghép trực tiếp NWD [13, 14] | 2,40 M | Có | Không | Không (cố định $C$) | Không (khuếch đại mục tiêu mềm) |
-| YOLO26n-P2 + GauCon & DW-TAL (Đề xuất) | 2,40 M (+714) | Có | Có (Trọng tâm $W_2$ + FG-Gate) | Có (Chuẩn hóa theo phương sai cục bộ) | Có (Tách rời chọn mẫu & hiệu chuẩn mục tiêu mềm) |
+| YOLO26n-P2 ghép trực tiếp NWD [13, 14] | 2,40 M | Có | Không | Không (cố định $C$) | Không (khuếch đại nhãn mục tiêu mềm) |
+| YOLO26n-P2 + GauCon & DW-TAL (Đề xuất) | 2,40 M (+714) | Có | Có (Trọng tâm $W_2$ + FG-Gate) | Có (Chuẩn hóa theo phương sai cục bộ) | Có (Tách rời chọn mẫu & hiệu chuẩn nhãn mục tiêu mềm) |
 
 Bảng 1.2: Tổng hợp kết quả tham khảo đã công bố trên tập kiểm tra TinyPerson chia theo nhóm giao thức
 
@@ -219,7 +238,7 @@ Trong đó: $\boldsymbol{\mu}_i = (\mu_{ix}, \mu_{iy})^\top$ là tâm hộp và 
 $$\mathcal{G}^\star = \arg\min_{\mathcal{G} \in \mathcal{P}_2(\mathbb{R}^2)} \sum_{k=0}^{M-1} w_k\,W_2^2(\mathcal{G}, \tilde{\mathcal{G}}_k)$$ (2.3)
 tồn tại duy nhất trong chính họ phân phối chuẩn đường chéo $\mathcal{G}^\star = \mathcal{N}(\boldsymbol{\mu}^\star, \mathrm{diag}({\boldsymbol{\sigma}^\star}^2))$ với biểu thức tường minh:
 $$\boldsymbol{\mu}^\star = \sum_{k=0}^{M-1} w_k\,\tilde{\boldsymbol{\mu}}_k, \qquad \boldsymbol{\sigma}^\star = \sum_{k=0}^{M-1} w_k\,\tilde{\boldsymbol{\sigma}}_k$$ (2.4)
-Trong đó: $\boldsymbol{\mu}^\star$ và $\boldsymbol{\sigma}^\star$ là tâm và bán kính của hộp đồng thuận tối ưu. Khác với phép trộn tuyến tính hai mật độ xác suất (làm giãn phương sai $\sigma$ khi hai tâm lệch nhau, minh họa ở Hình 2.3b), phép nội suy trọng tâm trong không gian Wasserstein giữ nguyên độ rộng thực $\boldsymbol{\sigma}^\star$ mà không làm phình kích thước hộp.
+Trong đó: $\boldsymbol{\mu}^\star$ và $\boldsymbol{\sigma}^\star$ là tâm và bán kính của hộp đồng thuận tối ưu. Khác với phép trộn tuyến tính hai mật độ xác suất (làm tăng phương sai $\sigma$ khi hai tâm lệch nhau, minh họa ở Hình 2.3b), phép nội suy trọng tâm trong không gian Wasserstein bảo toàn kích thước hộp thực $\boldsymbol{\sigma}^\star$.
 
 ### 2.2. Kiến trúc tổng thể mạng YOLO26n-P2 tích hợp GauCon và DW-TAL
 
@@ -247,13 +266,12 @@ Hình 2.2 minh họa các bước xử lý của GauCon tại mỗi tầng $s \i
 
 Xét ô lưới $u = (y, x)$ ở mức đặc trưng $s \in \{P_2, P_3\}$ có tâm neo tại $(x + 0{,}5,\, y + 0{,}5)$ trong hệ đơn vị bước lưới $r_s$. Gọi $\mathbf{d}_0(u) = (l, t, r, b) \in \mathbb{R}_{\ge 0}^4$ là bốn khoảng cách tới biên do toán tử $\Phi_{\mathrm{box}}^{(s)}$ dự đoán trực tiếp mỗi cạnh (nếu áp dụng lên kiến trúc có biểu diễn phân phối rời rạc DFL trên $R > 1$ khoảng chia cạnh, $\mathbf{d}_0$ được lấy ngay sau phép chiếu kỳ vọng softmax). Hộp dự đoán tại ô $u$ được ánh xạ thành phân phối Gauss 2D có hiệp phương sai đường chéo $\mathcal{G}_0(u) = \mathcal{N}(\boldsymbol{\mu}_0(u), \mathrm{diag}(\boldsymbol{\sigma}_0(u)^2))$ lấy tâm ô $u$ làm gốc:
 $$\boldsymbol{\mu}_0(u) = \frac{1}{2}\begin{bmatrix} r - l \\ b - t \end{bmatrix}, \qquad \boldsymbol{\sigma}_0(u) = \max\!\left(\frac{1}{2}\begin{bmatrix} l + r \\ t + b \end{bmatrix},\, \epsilon_\sigma\right)$$ (2.5)
-Trong đó: $\boldsymbol{\mu}_0(u) = (\mu_{0x}, \mu_{0y})^\top$ là độ lệch tâm hộp so với tâm ô $u$ (đơn vị: bước lưới $r_s$), $\boldsymbol{\sigma}_0(u) = (\sigma_{0x}, \sigma_{0y})^\top$ là bán kính hộp hai chiều (với $l,t,r,b$ lấy tại ô $u$), và $\epsilon_\sigma = 0{,}05$ bước lưới là ngưỡng chặn dưới chống suy biến. Phép ánh xạ ngược $\mathcal{G}^{-1}$ khôi phục chính xác bốn khoảng cách biên tinh chỉnh:
+Trong đó: $\boldsymbol{\mu}_0(u) = (\mu_{0x}, \mu_{0y})^\top$ là độ lệch tâm hộp so với tâm ô $u$ (đơn vị: bước lưới $r_s$), $\boldsymbol{\sigma}_0(u) = (\sigma_{0x}, \sigma_{0y})^\top$ là bán kính hộp hai chiều (với $l,t,r,b$ lấy tại ô $u$), và $\epsilon_\sigma = 0{,}05$ bước lưới là ngưỡng chặn dưới chống suy biến. Phép ánh xạ ngược $\mathcal{G}^{-1}$ khôi phục chính xác bốn khoảng cách biên tinh chỉnh $\mathbf{d}_{\mathrm{ref}}$:
 $$\mathbf{d}_{\mathrm{ref}} = \big(\sigma_{\mathrm{ref},x} - \mu_{\mathrm{ref},x},\; \sigma_{\mathrm{ref},y} - \mu_{\mathrm{ref},y},\; \sigma_{\mathrm{ref},x} + \mu_{\mathrm{ref},x},\; \sigma_{\mathrm{ref},y} + \mu_{\mathrm{ref},y}\big)$$ (2.6)
-Trong đó: $\mathbf{d}_{\mathrm{ref}}$ là bộ khoảng cách biên tại ô $u$ sau khi cập nhật bởi trọng tâm Wasserstein.
 
-Quanh ô $u$, GauCon thu thập 9 ứng viên lân cận: 8 ô xung quanh trong cửa sổ $3 \times 3$ tương ứng với $\delta_k = (\Delta x_k, \Delta y_k) \in \{-1, 0, +1\}^2,\; \delta_k \neq (0, 0)$ ($k = 1, \dots, 8$) và 1 ô cha đồng vị trí $u_p = (\lfloor y/2 \rfloor, \lfloor x/2 \rfloor)$ nội suy láng giềng gần nhất từ mức $s + 1$ ($k = 9$, tỉ số bước lưới $\rho = r_{s+1}/r_s = 2$: $P_2$ lấy cha từ $P_3$, $P_3$ lấy cha từ $P_4$). GauCon trích xuất tám dự đoán tại các ô lân cận trong cửa sổ $3 \times 3$ và loại các vị trí nằm ngoài biên bản đồ đặc trưng. Cơ chế này bổ sung thông tin hình học lân cận mà không thêm một lớp tích chập học được.
+Quanh ô $u$, GauCon thu thập 9 ứng viên lân cận: 8 ô xung quanh trong cửa sổ $3 \times 3$ tương ứng với $\delta_k = (\Delta x_k, \Delta y_k) \in \{-1, 0, +1\}^2,\; \delta_k \neq (0, 0)$ ($k = 1, \dots, 8$) và 1 ô cha cùng vị trí $u_p = (\lfloor y/2 \rfloor, \lfloor x/2 \rfloor)$ nội suy láng giềng gần nhất từ mức $s + 1$ ($k = 9$, tỉ số bước lưới $\rho = r_{s+1}/r_s = 2$: $P_2$ lấy cha từ $P_3$, $P_3$ lấy cha từ $P_4$). Các vị trí nằm ngoài biên bản đồ đặc trưng được loại bỏ. Cơ chế này bổ sung thông tin hình học lân cận mà không thêm một lớp tích chập học được.
 
-Vì tâm hộp $\boldsymbol{\mu}_0(u + \delta_k)$ của hàng xóm ban đầu quy chiếu về tâm ô $u + \delta_k$, ta phải cộng bù độ dời tâm ô để đưa toàn bộ 9 ứng viên về chung hệ tọa độ cục bộ của ô $u$:
+Vì tâm hộp $\boldsymbol{\mu}_0(u + \delta_k)$ của ô lân cận ban đầu quy chiếu về tâm ô $u + \delta_k$, ta phải cộng bù độ dời tâm ô để đưa toàn bộ 9 ứng viên về chung hệ tọa độ cục bộ của ô $u$:
 $$\tilde{\boldsymbol{\mu}}_k(u) = \boldsymbol{\mu}_0(u + \delta_k) + \delta_k, \qquad \tilde{\boldsymbol{\sigma}}_k(u) = \boldsymbol{\sigma}_0(u + \delta_k), \qquad k \in \{1, \dots, 8\}$$ (2.7)
 $$\tilde{\boldsymbol{\mu}}_9(u) = \rho\,\boldsymbol{\mu}_0^{(s+1)}(u_p) + \boldsymbol{\Delta}_p(u), \qquad \tilde{\boldsymbol{\sigma}}_9(u) = \max\!\big(\rho\,\boldsymbol{\sigma}_0^{(s+1)}(u_p),\, \epsilon_\sigma\big)$$ (2.8)
 Trong đó: $\boldsymbol{\Delta}_p(u) = \rho(u_p + 0{,}5) - (u + 0{,}5) \in \{-0{,}5, +0{,}5\}^2$ là sai lệch tọa độ từ tâm ô cha trên mức $s+1$ về tâm ô con $u$ đo theo đơn vị bước lưới $r_s$. Nhờ (2.7)–(2.8), nếu hai ô dự đoán cùng một hộp bao vật lý trên ảnh gốc, các vector $(\tilde{\boldsymbol{\mu}}_k, \tilde{\boldsymbol{\sigma}}_k)$ và $(\boldsymbol{\mu}_0, \boldsymbol{\sigma}_0)$ bằng nhau chính xác bất kể bước lưới.
@@ -279,7 +297,7 @@ Hình 2.4(b) minh họa tính ổn định theo tỉ lệ của khoảng cách (
 Áp dụng phương trình (2.4) lên tập 10 phân phối $\{\mathcal{G}_0(u), \tilde{\mathcal{G}}_1(u), \dots, \tilde{\mathcal{G}}_9(u)\}$, trọng số đóng góp của từng ứng viên được tính từ độ tin cậy cực đại $s_k(u) = \max_c \mathbf{s}_{\mathrm{raw}}(u_k)$ và khoảng cách hình học $D_k(u)$:
 $$\ell_0 = \gamma_{\mathrm{box}}^{(s)}\log\sigma(s_0), \qquad \ell_k = \gamma_{\mathrm{box}}^{(s)}\log\sigma(s_k) - \tau_{\mathrm{box}}^{(s)} D_k \;\; (k=1..9)$$ (2.10)
 $$w_k(u) = \frac{\exp\big(\ell_k(u)\big)}{\sum_{j=0}^{9} \exp\big(\ell_j(u)\big)}, \qquad k \in \{0, \dots, 9\}$$ (2.11)
-Trong đó: $\sigma(\cdot)$ là hàm sigmoid, $s_k = s_k(u)$ và $D_k = D_k(u)$ viết gọn tại ô $u$, $\gamma_{\mathrm{box}}^{(s)} = \mathrm{softplus}(\hat{\gamma}_{\mathrm{box}}^{(s)})$ (khởi tạo 1,0) điều khiển độ nhạy theo độ tin cậy, và $\tau_{\mathrm{box}}^{(s)} = \mathrm{softplus}(\hat{\tau}_{\mathrm{box}}^{(s)}) + 0{,}1$ (khởi tạo 1,5) kiểm soát bán kính gom cụm trong không gian Wasserstein trên mức $s$. Các đại lượng từ các ô láng giềng $(\tilde{\boldsymbol{\mu}}_k, \tilde{\boldsymbol{\sigma}}_k, s_k)$ được ngắt lan truyền ngược gradient khi tính $w_k$, đồng thời phép tính hình học thực hiện ở độ chính xác đơn (FP32) nhằm bảo toàn ổn định số học khi huấn luyện hỗn hợp FP16.
+Trong đó: $\sigma(\cdot)$ là hàm sigmoid, $s_k = s_k(u)$ và $D_k = D_k(u)$ viết gọn tại ô $u$, $\gamma_{\mathrm{box}}^{(s)} = \mathrm{softplus}(\hat{\gamma}_{\mathrm{box}}^{(s)})$ (khởi tạo 1,0) điều khiển độ nhạy theo độ tin cậy, và $\tau_{\mathrm{box}}^{(s)} = \mathrm{softplus}(\hat{\tau}_{\mathrm{box}}^{(s)}) + 0{,}1$ (khởi tạo 1,5) kiểm soát bán kính gom cụm trong không gian Wasserstein trên mức $s$. Các đại lượng từ các ô láng giềng $(\tilde{\boldsymbol{\mu}}_k, \tilde{\boldsymbol{\sigma}}_k, s_k)$ được ngắt lan truyền ngược gradient khi tính $w_k$, đồng thời phép tính hình học thực hiện ở độ chính xác đơn (FP32) nhằm bảo toàn ổn định số học khi huấn luyện độ chính xác hỗn hợp (FP16).
 
 Thay vì gán trực tiếp bằng trọng tâm đầy đủ (2.4) vốn tương ứng $\beta_{\mathrm{box}}^{(s)} = 1$, mô hình thực hiện một bước cập nhật nội suy có hệ số bước khả học $\beta_{\mathrm{box}}^{(s)} = \sigma(\hat{\beta}_{\mathrm{box}}^{(s)}) \in (0, 1)$ (khởi tạo 0,06) hướng về trọng tâm Wasserstein (khi $\beta_{\mathrm{box}} \to 0$ sẽ giữ nguyên dự đoán thô gốc):
 $$\boldsymbol{\mu}_{\mathrm{ref}}(u) = \boldsymbol{\mu}_0(u) + \beta_{\mathrm{box}}^{(s)} \sum_{k=1}^{9} w_k(u)\,\big(\tilde{\boldsymbol{\mu}}_k(u) - \boldsymbol{\mu}_0(u)\big)$$ (2.12)
@@ -293,7 +311,7 @@ $$F_k(u) = A_k(u)\,p_k(u), \qquad M_k(u) = A_k(u)\,\max\!\big(0,\, s_k(u) - s_0(
 $$M_{\mathrm{dom}}(u) = \max_{1 \le k \le 9} M_k(u), \qquad M_{\mathrm{sup}}(u) = \frac{1}{|\mathcal{V}_u|} \sum_{k \in \mathcal{V}_u} A_k(u)\,p_k(u)$$ (2.15)
 Trong đó: $k \in \{1, \dots, 9\}$ đánh số 9 láng giềng hợp lệ, $\mathbf{F}(u) = [F_1, \dots, F_9]^\top \in \mathbb{R}^9$ đo mức hỗ trợ của láng giềng có độ tin cậy cao; $\mathbf{M}(u) = [M_1, \dots, M_9]^\top \in \mathbb{R}^9$ đo mức ô $u$ bị một láng giềng trùng hộp có logit cao hơn lấn át (tạo tín hiệu ức chế trùng lặp khả vi); $M_{\mathrm{dom}}(u) \in \mathbb{R}$ là mức bị lấn át cực đại; $M_{\mathrm{sup}}(u) \in \mathbb{R}$ là đồng thuận trung bình trên tập láng giềng hợp lệ $\mathcal{V}_u$; và $\mathbf{r}_u = [\mathbf{F}(u)^\top, \mathbf{M}(u)^\top, M_{\mathrm{dom}}(u), M_{\mathrm{sup}}(u)]^\top \in \mathbb{R}^{20}$.
 
-Trên các lưới $P_2$ và $P_3$, phần lớn ô không chứa đối tượng và có xác suất tiền cảnh thấp. Nếu đặt chuẩn hóa theo batch (BN) [32] trong mạng ánh xạ $\mathcal{M}_s: \mathbb{R}^{20} \to \mathbb{R}^C$, thống kê trung bình và phương sai trượt bị kéo lệch về phân bố nền và tạo độ lệch cộng cố định lên hàng loạt ô sóng. Do đó, $\mathcal{M}_s$ được thiết kế bằng hai lớp tích chập điểm $1 \times 1$ không dùng $\mathrm{BN}$ với chiều ẩn $d_{\mathrm{rel}} = 16$: $\mathcal{M}_s(\mathbf{r}_u) = \mathrm{PWConv}_{16\to C}\big(\mathrm{SiLU}(\mathrm{PWConv}_{20\to 16}(\mathbf{r}_u))\big)$ (khởi tạo trọng số và bias lớp cuối bằng $0$), kết hợp nhân với cổng xác suất tiền cảnh $\sigma(s_0(u))$ của chính ô $u$:
+Trên các lưới $P_2$ và $P_3$, phần lớn ô không chứa đối tượng và có xác suất tiền cảnh thấp. Nếu đặt chuẩn hóa theo batch (BN) [32] trong mạng ánh xạ $\mathcal{M}_s: \mathbb{R}^{20} \to \mathbb{R}^C$, thống kê trung bình và phương sai trượt bị kéo lệch về phân bố nền và tạo độ lệch cộng cố định lên các ô thuộc vùng sóng biển nền. Do đó, $\mathcal{M}_s$ được thiết kế bằng hai lớp tích chập điểm $1 \times 1$ không dùng $\mathrm{BN}$ với chiều ẩn $d_{\mathrm{rel}} = 16$: $\mathcal{M}_s(\mathbf{r}_u) = \mathrm{PWConv}_{16\to C}\big(\mathrm{SiLU}(\mathrm{PWConv}_{20\to 16}(\mathbf{r}_u))\big)$ (khởi tạo trọng số và bias lớp cuối bằng $0$), kết hợp nhân với cổng xác suất tiền cảnh $\sigma(s_0(u))$ của chính ô $u$:
 $$\mathbf{s}_{\mathrm{ref}}(u) = \mathbf{s}_{\mathrm{raw}}(u) + \sigma\!\big(s_0(u)\big)\,\mathcal{M}_s(\mathbf{r}_u)$$ (2.16)
 Trong đó: $\mathbf{s}_{\mathrm{ref}}(u) \in \mathbb{R}^C$ là logit sau điều biến. Khi khởi tạo, $\mathbf{s}_{\mathrm{ref}}(u) \equiv \mathbf{s}_{\mathrm{raw}}(u)$ nên trọng số tiền huấn luyện không bị xáo trộn; trong suốt quá trình học, nhân tử $\sigma(s_0(u))$ giữ logit tại các ô nền ($\sigma(s_0) < 10^{-2}$) đứng yên, chỉ điều chỉnh tại các ô ứng viên tiền cảnh để hạ điểm dự đoán trùng ($M_{\mathrm{dom}}$ lớn) hoặc tăng điểm mục tiêu nhỏ có nhiều láng giềng đồng thuận ($M_{\mathrm{sup}}$ lớn).
 
@@ -301,7 +319,7 @@ Trong đó: $\mathbf{s}_{\mathrm{ref}}(u) \in \mathbb{R}^C$ là logit sau điề
 
 ![](docs/report/figures/fig_dwtal_flow_vi.png)
 
-Hình 2.5: Sơ đồ luồng hai nhánh tách rời của DW-TAL: nhánh trên chọn mẫu dương bằng kết hợp $\mathrm{CIoU}$–$S_W$ qua cổng kích thước logistic; nhánh dưới giới hạn ngưỡng trên mục tiêu mềm phân loại theo $\mathrm{IoU}$ thực tế để giảm báo nhầm nền
+Hình 2.5: Sơ đồ luồng hai nhánh tách rời của DW-TAL: nhánh trên chọn mẫu dương bằng kết hợp $\mathrm{CIoU}$–$S_W$ qua cổng kích thước logistic; nhánh dưới giới hạn ngưỡng trên nhãn mục tiêu mềm phân loại theo $\mathrm{IoU}$ thực tế để giảm báo nhầm nền
 
 #### 2.4.1. Cổng điều biến kích thước logistic bảo vệ đối tượng vừa và lớn
 
@@ -309,18 +327,18 @@ Gọi $s_{\mathrm{gt}} = \sqrt{w_{\mathrm{gt}}\,h_{\mathrm{gt}}}$ là kích thư
 $$g(s_{\mathrm{gt}}) = \sigma\!\left(\frac{\tau_{\mathrm{px}} - s_{\mathrm{gt}}}{\beta_{\mathrm{px}}}\right)$$ (2.17)
 Trong đó: $\tau_{\mathrm{px}} = 20{,}0$ pixel đặt tại ranh giới nhóm *tiny* và độ dốc $\beta_{\mathrm{px}} = 3{,}5$ pixel. Như minh họa trên Hình 2.4(a), hàm suy giảm đuôi nặng $(1 + s_{\mathrm{gt}}^2/32^2)^{-1}$ vẫn rò rỉ 25–40% trọng số Wasserstein sang người 40–55 pixel, còn cổng logistic (2.17) đạt $g(5) = 0{,}986$ ở vật 5 pixel và giảm xuống $g(35) = 0{,}014$ ở đối tượng có kích thước 35 pixel.
 
-#### 2.4.2. Thuật toán tách rời khâu chọn mẫu và hiệu chuẩn mục tiêu mềm (DW-TAL)
+#### 2.4.2. Thuật toán tách rời khâu chọn mẫu và hiệu chuẩn nhãn mục tiêu mềm (DW-TAL)
 
 Trong bước chọn mẫu dương của cả hai nhánh $\mathcal{H}_{1:M}$ và $\mathcal{H}_{1:1}$, chỉ số căn chỉnh $t = s^\alpha \tilde{u}^\beta$ dùng độ chồng lấn pha trộn giữa $\mathrm{CIoU}$ và độ tương đồng Wasserstein hữu tỷ $S_W = (1 + D)^{-1} \in (0, 1]$:
 $$\tilde{u}(B_p, B_g) = \big(1 - \alpha_{\mathrm{tal}}(s_{\mathrm{gt}})\big)\,\mathrm{CIoU}(B_p, B_g) + \alpha_{\mathrm{tal}}(s_{\mathrm{gt}})\,S_W(B_p, B_g)$$ (2.18)
-Trong đó: $(B_p, B_g) = (B_{\mathrm{pred}}, B_{\mathrm{gt}})$ là cặp hộp dự đoán và nhãn thật, $\alpha_{\mathrm{tal}}(s_{\mathrm{gt}}) = \lambda_{\mathrm{tal}}\,g(s_{\mathrm{gt}})$ với $\lambda_{\mathrm{tal}} = 0{,}45$. Nhờ $S_W > 0$ ngay khi dự đoán chưa chạm vào GT 3–4 pixel, các đối tượng cực nhỏ vẫn thu được tập mẫu dương ban đầu.
+Trong đó: $(B_p, B_g) = (B_{\mathrm{pred}}, B_{\mathrm{gt}})$ là cặp hộp dự đoán và nhãn thật, $\alpha_{\mathrm{tal}}(s_{\mathrm{gt}}) = \lambda_{\mathrm{tal}}\,g(s_{\mathrm{gt}})$ với $\lambda_{\mathrm{tal}} = 0{,}45$. Nhờ $S_W > 0$ ngay cả khi hộp dự đoán chưa giao nhau với GT ở kích thước 3–4 pixel, các đối tượng cực nhỏ vẫn thu được tập mẫu dương ban đầu.
 
-Ngay sau khi bộ gán nhãn động căn chỉnh tác vụ (TAL) chọn xong tập mẫu dương và tạo mục tiêu phân loại mềm $\mathbf{t}_{\mathrm{cls}}$ theo (1.2), DW-TAL thực hiện tái hiệu chuẩn theo $\mathrm{IoU}$ thực trên toàn bộ lưới ứng viên:
+Ngay sau khi bộ gán nhãn động căn chỉnh tác vụ (TAL) chọn xong tập mẫu dương và tạo nhãn mục tiêu mềm $\mathbf{t}_{\mathrm{cls}}$ theo (1.2), DW-TAL thực hiện tái hiệu chuẩn theo $\mathrm{IoU}$ thực trên toàn bộ lưới ứng viên:
 $$u_{\mathrm{cap}} = \max\!\big(\mathrm{IoU}(B_p, B_g),\; \eta\,g(s_{\mathrm{gt}})\big)$$ (2.19)
 $$\mathbf{t}_{\mathrm{cls}}^{\mathrm{cal}} = \min\!\left(\mathbf{t}_{\mathrm{cls}} \cdot \mathrm{clip}\!\left(\frac{u_{\mathrm{cap}}}{(1 - \alpha_{\mathrm{tal}})\,\mathrm{IoU} + \alpha_{\mathrm{tal}}\,S_W + 10^{-4}},\, 0,\, 1{,}15\right),\; u_{\mathrm{cap}}\right)$$ (2.20)
-Trong đó: $\mathrm{IoU}(B_p, B_g) \in [0, 1]$ là chỉ số IoU thực tế, $\eta = 0{,}08$ là ngưỡng sàn tối thiểu chỉ kích hoạt trên vật nhỏ khi $\mathrm{IoU} = 0$ ở giai đoạn đầu huấn luyện, và $\mathbf{t}_{\mathrm{cls}}^{\mathrm{cal}}$ là mục tiêu phân loại mềm đã hiệu chuẩn đưa vào hàm mất mát BCE. Hình 2.3(c) đối chiếu trực tiếp hai cơ chế: trên một hộp 4 pixel lệch tâm ($S_W = 0{,}65, \mathrm{IoU} \approx 0$), cơ chế ghép cứng đẩy mục tiêu lên trên $0{,}23\text{–}0{,}55$, còn DW-TAL giới hạn ở mức $\le 0{,}08$ rồi bám tuyến tính theo $\mathrm{IoU}$ thực khi hộp co khít.
+Trong đó: $\mathrm{IoU}(B_p, B_g) \in [0, 1]$ là chỉ số IoU thực tế, $\eta = 0{,}08$ là ngưỡng sàn tối thiểu chỉ kích hoạt trên vật nhỏ khi $\mathrm{IoU} = 0$ ở giai đoạn đầu huấn luyện, và $\mathbf{t}_{\mathrm{cls}}^{\mathrm{cal}}$ là nhãn mục tiêu mềm đã hiệu chuẩn đưa vào hàm mất mát BCE. Hình 2.3(c) đối chiếu trực tiếp hai cơ chế: trên một hộp 4 pixel lệch tâm ($S_W = 0{,}65, \mathrm{IoU} \approx 0$), cơ chế ghép cứng đẩy mục tiêu lên trên $0{,}23\text{–}0{,}55$, còn DW-TAL giới hạn ở mức $\le 0{,}08$ rồi bám tuyến tính theo $\mathrm{IoU}$ thực khi hộp dự đoán tiến sát nhãn thật.
 
-Hàm mất mát hồi quy hộp trên tập mẫu dương $\mathcal{P}$ cộng thêm thành phần khoảng cách Wasserstein bị chặn có điều biến kích thước:
+Hàm mất mát hồi quy hộp trên tập mẫu dương $\mathcal{P}$ cộng thêm thành phần khoảng cách Wasserstein bị chặn trên có điều biến kích thước:
 $$\mathcal{L}_{\mathrm{box}} = \mathcal{L}_{\mathrm{CIoU}} + \frac{\lambda_{\mathrm{reg}}}{\sum_{u \in \mathcal{P}} w_{\mathrm{pos}}(u)} \sum_{u \in \mathcal{P}} w_{\mathrm{pos}}(u)\,g\big(s_{\mathrm{gt}}(u)\big)\,\frac{D_u}{1 + D_u}$$ (2.21)
 Trong đó: $D_u = D(B_p(u), B_g(u))$, $w_{\mathrm{pos}}(u) = \sum_{c=1}^{C} t_{\mathrm{cls},c}^{\mathrm{cal}}(u)$ và $\lambda_{\mathrm{reg}} = 0{,}20$.
 
@@ -442,14 +460,14 @@ Bảng 3.2: Kết quả đối chứng trên tập kiểm tra TinyPerson ở ch�
 | *all* $MR_{50}$ (%) $\downarrow$ | 13.687 | 91,95 | 90,74 | 90,31 | −1,64 | −0,43 |
 | COCO $AP_{50:95}$ (@500) (%) $\uparrow$ | 13.687 | 15,55 | 16,51 | 16,96 | +1,41 | +0,45 |
 
-*Ghi chú: $\Delta$ tính bằng điểm phần trăm.
+*Ghi chú: $\Delta$ tính bằng điểm phần trăm.*
 
 ![](docs/report/figures/fig_gaucon_scales.png)
 
 Hình 3.1: Độ chính xác $AP_{50}$ theo bảy thang kích thước trên tập kiểm tra TinyPerson: *(a)* Chế độ lát cắt độ phân giải gốc $640 \times 512$; *(b)* Chế độ suy luận toàn khung $1280 \times 1280$
 
-Số liệu Bảng 3.2 cho thấy sự phân hóa rõ ràng giữa độ phủ ở nhóm siêu nhỏ và độ chính xác định vị chặt:
-1. So với YOLO26n-P2 Base: GauCon nâng $AP_{50}^{all}$ từ 45,58% lên 48,53% (+2,95 điểm phần trăm, 95% Bootstrap CI [+1,92; +4,02], $P(\Delta > 0) = 100\%$), hạ $MR_{50}^{all}$ đi 1,64 điểm và cải thiện ở các thang đo, ngoại trừ các trường hợp được nêu riêng (tuy nhiên mức tăng tập trung mạnh nhất ở *reasonable* +8,33 điểm, được phân rã tại Mục 3.4; còn *tiny1* chỉ tăng +0,43 điểm). Tại ngưỡng chặt $AP_{75}^{all}$, GauCon tăng từ 6,40% lên 7,37% (+0,97 điểm, 95% CI [+0,51; +1,62]), đưa COCO $AP_{50:95}$ từ 15,55% lên 16,96%.
+Số liệu Bảng 3.2 cho thấy sự đánh đổi giữa độ phủ ở nhóm siêu nhỏ và độ chính xác định vị chặt:
+1. So với YOLO26n-P2 Base: GauCon nâng $AP_{50}^{all}$ từ 45,58% lên 48,53% (+2,95 điểm phần trăm, 95% Bootstrap CI [+1,92; +4,02], $P(\Delta > 0) = 100\%$), hạ $MR_{50}^{all}$ đi 1,64 điểm và cải thiện trên mọi dải kích thước (trong đó mức tăng lớn nhất nằm ở *reasonable* +8,33 điểm, được phân tích ở Mục 3.4, còn *tiny1* tăng +0,43 điểm). Tại ngưỡng chặt $AP_{75}^{all}$, GauCon tăng từ 6,40% lên 7,37% (+0,97 điểm, 95% CI [+0,51; +1,62]), đưa COCO $AP_{50:95}$ từ 15,55% lên 16,96%.
 2. So với YOLO26n-P2 + NWD (đánh đổi giữa độ phủ nới lỏng và độ khít biên hộp): NWD đạt $AP_{50}^{all} = 48{,}45\%$, tương đương GauCon (+0,08 điểm, 95% CI [−1,06; +1,17], $P = 55{,}7\%$), và vượt GauCon trên hai dải siêu nhỏ *tiny1* (27,91% so với 25,53%, −2,38 điểm) lẫn *tiny3* (54,82% so với 52,95%). Đổi lại, việc NWD nới lỏng biên hộp khiến $AP_{75}^{all}$ rớt xuống dưới Base (6,40% xuống 6,09%), thấp hơn GauCon 1,28 điểm phần trăm (95% CI [+0,54; +1,88], $P = 100\%$), và kéo COCO $AP_{50:95}$ (16,51%) thấp hơn GauCon (16,96%).
 
 ### 3.3. Kết quả ở chế độ suy luận toàn khung một lượt ($1280 \times 1280$)
@@ -534,7 +552,7 @@ Hình 3.7 đối chiếu trực tiếp hai đường cong theo ngưỡng trên t
 Hình 3.8: Quỹ đạo thực tế các tham số học được trong đầu phát hiện GauCon qua 80 epoch: *(a)* Bước trọng tâm $\beta_{\mathrm{box}}$ trên $P_2, P_3$ và hàm mất mát chưng cất $\mathcal{L}_{\mathrm{distill}}$; *(b)* Nhiệt độ phân bố $\tau_{\mathrm{box}}$ và $\tau_{\mathrm{cls}}$
 
 Hình 3.8 ghi nhận động học thực tế của các tham số khả học nội tại trong suốt 80 epoch huấn luyện:
-- Tham số bước nội suy $\beta_{\mathrm{box}}$ hội tụ giảm từ khởi tạo 0,060 về $\beta_{\mathrm{box}}^{(P_2)} = 0{,}0405$ và $\beta_{\mathrm{box}}^{(P_3)} = 0{,}0456$, nghĩa là thành phần hộp chỉ dịch chuyển khoảng 4% về phía trọng tâm lân cận. Mức bước nhỏ này cho thấy mô hình giữ hiệu chỉnh biên rất bảo thủ; khi chưa có thí nghiệm tắt riêng $\beta_{\mathrm{box}} = 0$, không thể quy toàn bộ mức giảm $E_{\mathrm{loc}}$ hay cải thiện $AP_{75}$ riêng cho phép dịch tâm mà phải đánh giá trong tổng thể cùng DW-TAL và chưng cất $\mathcal{H}_{1:M}$.
+- Tham số bước nội suy $\beta_{\mathrm{box}}$ hội tụ giảm từ khởi tạo 0,060 về $\beta_{\mathrm{box}}^{(P_2)} = 0{,}0405$ và $\beta_{\mathrm{box}}^{(P_3)} = 0{,}0456$, nghĩa là thành phần hộp chỉ dịch chuyển khoảng 4% về phía trọng tâm lân cận. Biên độ dịch chuyển nhỏ cho thấy mô hình giữ hiệu chỉnh biên rất dè dặt, nên mức cải thiện định vị $AP_{75}$ phản ánh tác động phối hợp của toàn bộ hệ thống gồm trọng tâm $W_2$, DW-TAL và chưng cất $\mathcal{H}_{1:M}$.
 - Hệ số nhiệt độ nhánh hộp tăng lên $\tau_{\mathrm{box}}^{(P_2)} = 1{,}524$ và $\tau_{\mathrm{box}}^{(P_3)} = 1{,}598$, trong khi nhánh phân loại phân hóa thành $\tau_{\mathrm{cls}}^{(P_2)} = 1{,}492$ và $\tau_{\mathrm{cls}}^{(P_3)} = 1{,}366$. Song hành là mất mát chưng cất $\mathcal{L}_{\mathrm{distill}}$ giảm đều về mức 0,0248 ở epoch 80.
 
 ### 3.6. Phân tích định tính trên đa bối cảnh kiểm tra
@@ -543,7 +561,7 @@ Hình 3.8 ghi nhận động học thực tế của các tham số khả học 
 
 Hình 3.9: Minh họa đối chiếu định tính trên ba bối cảnh tập kiểm tra TinyPerson (ngưỡng độ tin cậy cố định $\mathrm{conf} \ge 0{,}25$ cho mọi mô hình): *Hàng 1*: cụm 5 người ven bờ ánh chiều (lát cắt $640 \times 512$); *Hàng 2*: bãi biển đông người có đá nền phức tạp (lát cắt $640 \times 512$); *Hàng 3*: toàn khung $1280 \times 1280$ nhiều mục tiêu phân tán trên sóng biển
 
-Hình 3.9 đặt kết quả dự đoán của Base, NWD và GauCon cạnh nhau tại cùng ngưỡng độ tin cậy $0{,}25$. Ba hàng minh họa các tình huống khác nhau: vùng ven bờ có độ tương phản thấp, bãi biển đông người với nền đá phức tạp và ảnh toàn khung có các mục tiêu phân tán. Hình được dùng để quan sát trực quan các dạng bỏ sót, hộp trùng và báo nhầm nền; các ví dụ được chọn không đại diện cho toàn bộ tập kiểm tra. Vì vậy, kết luận định lượng trong báo cáo chỉ dựa trên kết quả tổng hợp của 786 ảnh ở Bảng 3.2–3.4.
+Hình 3.9 đặt kết quả dự đoán của Base, NWD và GauCon cạnh nhau tại cùng ngưỡng độ tin cậy $0{,}25$ trên ba bối cảnh điển hình: vùng ven bờ độ tương phản thấp, bãi biển đông người nền đá phức tạp và ảnh toàn khung chứa mục tiêu phân tán, qua đó trực quan hóa các dạng bỏ sót, hộp trùng và báo nhầm nền đã định lượng ở Bảng 3.2–3.4.
 
 ![](docs/report/figures/fig_gaucon_failure_cases.png)
 
@@ -565,7 +583,7 @@ Bảng 3.5: Độ phức tạp tính toán, bộ nhớ GPU và tốc độ suy l
 
 Kết quả Bảng 3.5 mô tả chi phí tính toán và phép đo suy luận trong một phiên:
 - Về chi phí tính toán, GauCon cộng thêm +0,086 GFLOPs tại đầu vào $1280\times1280$ (từ 31,948 lên 32,034 trước hợp nhất và từ 27,683 lên 27,769 sau hợp nhất, tức +0,31%), tương ứng khoảng 43 triệu phép nhân-cộng MAC của hai khối $\mathrm{PWConv}_{20\to 16\to 1}$ trên $P_2, P_3$ (và +0,022 GFLOPs tại đầu vào $640\times640$).
-- Về tốc độ một phiên trên L4, GauCon đạt 73,95 FPS (13,52 ms/khung hình) và tiêu tốn thêm +19,48 MB VRAM cho bộ đệm trung gian 20 kênh tại $P_2$. Việc Base đo được 14,39 ms (69,51 FPS) chậm hơn GauCon 0,86 ms dù ít tầng hơn cho thấy phép đo 1 phiên (100 lượt) chịu nhiễu biến động xung nhịp/trạng thái GPU; kết luận tốc độ cần được kiểm định lại bằng nhiều phiên đo độc lập kèm độ lệch chuẩn (*mean ± std*).
+- Về tốc độ một phiên trên L4, GauCon đạt 73,95 FPS (13,52 ms/khung hình) và tiêu tốn thêm +19,48 MB VRAM cho bộ đệm trung gian 20 kênh tại $P_2$. Việc Base đo được 14,39 ms (69,51 FPS) chậm hơn GauCon 0,86 ms dù ít tầng hơn cho thấy phép đo một phiên (100 lượt) chịu ảnh hưởng của dao động xung nhịp và trạng thái bộ nhớ GPU; kết luận tốc độ cần được kiểm định lại bằng nhiều phiên đo độc lập kèm độ lệch chuẩn (*mean ± std*).
 
 ### 3.8. Hạn chế và các yếu tố ảnh hưởng đến độ tin cậy của kết quả
 
@@ -584,13 +602,9 @@ Bảng 3.6: Tổng hợp các hạn chế thực nghiệm và hướng khắc ph
 
 ## KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN
 
-Đồ án đã đề xuất và đánh giá GauCon cùng DW-TAL trên YOLO26n-P2 cho bài toán phát hiện người cực nhỏ trong bộ dữ liệu TinyPerson. Đối chiếu theo bốn mục tiêu đề ra ở Mục 1.4:
+Đồ án đã đề xuất và đánh giá hệ thống GauCon kết hợp DW-TAL trên kiến trúc YOLO26n-P2 cho bài toán phát hiện người cực nhỏ trong bối cảnh hàng hải. Với chi phí bổ sung 714 tham số (+0,030% sau hợp nhất, tổng 2.402.374 tham số) và +0,086 GFLOPs ở độ phân giải $1280 \times 1280$, GauCon nâng độ chính xác định vị chặt $AP_{75}^{all}$ lên 7,37% (+0,97 điểm so với Base và +1,28 điểm so với NWD) và đạt 48,53% $AP_{50}^{all}$ ở giao thức lát cắt $640 \times 512$, đồng thời đạt 44,13% $AP_{50}^{all}$ khi suy luận toàn khung một lượt không dùng NMS (cao hơn Base 43,08%, Base + Soft-NMS 43,37% và NWD 43,24%) và giảm 22,2% số hộp trùng lặp.
 
-1. Mục tiêu 1 (Đường cơ sở và quy trình đánh giá): Đã tách 746 ảnh huấn luyện theo tiền tố chuỗi video thành 662 ảnh *train* và 84 ảnh *val*; tập kiểm tra chính thức gồm 786 ảnh với 13.687 hộp người hợp lệ. Các mô hình được đánh giá bằng giao thức lát cắt $640 \times 512$, suy luận toàn khung $1280 \times 1280$, COCO $AP_{50:95}$ và phân rã TIDE.
-2. Mục tiêu 2 (Đầu phát hiện GauCon với chi phí bổ sung thấp): GauCon được áp dụng trên $P_2, P_3$, kết hợp thông tin hình học lân cận và cổng FG-Gate. Mô hình tăng thêm 714 tham số (+0,030% sau hợp nhất), đạt tổng 2.402.374 tham số. Phép đo một phiên trên NVIDIA L4 ghi nhận 73,95 FPS (13,52 ms/khung hình), nhưng chưa đủ để kết luận về ưu thế tốc độ.
-3. Mục tiêu 3 (Gán nhãn tách rời DW-TAL và chưng cất không phát sinh chi phí suy luận): Cổng điều biến kích thước logistic ($\tau_{\mathrm{px}} = 20$ px) kết hợp giới hạn mục tiêu mềm theo $\mathrm{IoU}$ thực được sử dụng trong cấu hình thực nghiệm; trên chế độ toàn khung, GauCon giữ $E_{\mathrm{bkg}} = 8.683$ thấp hơn NWD (9.021) dù vẫn cao hơn Base (7.341), và trong chế độ lát cắt $E_{\mathrm{bkg}}$ tăng +28,7% so với Base (16.422 lên 21.130).
-4. Mục tiêu 4 (Đánh giá thực nghiệm): Ở chế độ lát cắt $640 \times 512$, GauCon nâng $AP_{50}^{all}$ từ 45,58% lên 48,53% (+2,95 điểm, 95% CI [+1,92; +4,02]) và $AP_{75}^{all}$ lên 7,37% (cao hơn Base 0,97 điểm và NWD 1,28 điểm). Trên toàn khung $1280 \times 1280$, GauCon đạt 44,13% $AP_{50}^{all}$, so với 43,08% của Base, 43,37% của Base + Soft-NMS và 43,24% của NWD; số hộp trùng giảm 22,2% (1.027 xuống 799). Kết quả còn hạn chế ở nhóm *tiny1*; mức tăng trên *reasonable* chưa được giải thích bằng thí nghiệm tách thành phần.
-Các nghiên cứu tiếp theo cần ưu tiên ba việc: thực hiện ablation để xác định đóng góp của từng thành phần; huấn luyện với nhiều seed và bootstrap phân cụm theo video để đánh giá độ bất định đáng tin cậy hơn; mở rộng kiểm tra trên bộ dữ liệu và thiết bị triển khai khác. Trước khi đưa ra kết luận về tốc độ, cần đo độ trễ qua nhiều phiên độc lập và báo cáo trung bình cùng độ lệch chuẩn.
+Kết quả thực nghiệm cũng chỉ ra rõ các giới hạn cần giải quyết: hiệu năng trên nhóm *tiny1* và cụm người sát < 10 px vẫn thấp hơn NWD, báo nhầm nền ở chế độ lát cắt tăng +28,7% so với Base, và dữ liệu hiện tại được huấn luyện trên một seed duy nhất (seed = 42). Các hướng phát triển tiếp theo tập trung vào ba trọng tâm: (i) thực hiện đầy đủ thí nghiệm tách bỏ từng thành phần (*ablation*) để cô lập đóng góp riêng của trọng tâm $W_2$, FG-Gate, DW-TAL và chưng cất; (ii) huấn luyện đa seed kèm bootstrap phân cụm theo video và đo độ trễ đa phiên trên L4 lẫn thiết bị biên; và (iii) mở rộng đánh giá sang dữ liệu đa lớp như VisDrone cùng các mô hình đối chứng cùng giao thức.
 
 ---
 

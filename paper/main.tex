@@ -36,7 +36,7 @@
 }}
 
 \begin{abstract}
-End-to-end single-stage detectors remove Non-Maximum Suppression (NMS) via one-to-one label assignment, yet their accuracy degrades on tiny crowded maritime persons ($2\text{--}20$ pixels). Three issues drive this drop: isolated single-cell regression inflates boundary variance at strict IoU thresholds, geometry-blind one-to-one classification struggles to separate adjacent swimmers from duplicate activations, and substituting Normalized Wasserstein Distance (NWD) directly into Task-Aligned Learning (TAL) inflates soft classification targets on off-center anchors. We evaluate \textbf{GauCon}, a selective $P_2/P_3$ Local Gaussian Consensus head paired with \textbf{Decoupled Wasserstein Task-Aligned Learning (DW-TAL)} on YOLO26n-P2. GauCon lifts stride-normalized box offsets into 2D diagonal Gaussians, transforms $3\times 3$ index-aligned spatial neighbors and the stride-$(s{+}1)$ parent cell into a local coordinate frame, and applies damped barycentric interpolation toward the local Wasserstein barycenter while modulating logits via a BatchNorm-free foreground-gated relational MLP. During training, DW-TAL gates Wasserstein candidate matching with a logistic scale gate ($\tau_{\mathrm{px}}=20$ px) and recalibrates positive target scores against true IoU, complemented by annealed dense Gaussian distillation removed before deployment. Adding $714$ parameters ($+0.030\%$ fused, $2.40$M total), GauCon improves TinyPerson test $AP_{50}^{all}$ from $45.58\%$ to $48.53\%$ ($+2.95$ pp, 95\% bootstrap CI $[+1.92, +4.02]$) and $AP_{75}^{all}$ from $6.40\%$ to $7.37\%$ under native $640\times 512$ tiled evaluation ($+1.28$ pp over NWD on $AP_{75}^{all}$, CI $[+0.54, +1.88]$), while reaching $44.13\%$ full-frame $AP_{50}^{all}$ and outperforming Base + Soft-NMS ($43.37\%$). We also document trade-offs: GauCon trails NWD on \textit{tiny1} and tight-crowd recall and increases tiled background false positives over Base ($+28.7\%$).
+End-to-end single-stage detectors remove Non-Maximum Suppression (NMS) via one-to-one label assignment, yet their accuracy degrades on tiny crowded maritime persons ($2\text{--}20$ pixels). Three issues drive this drop: isolated single-cell regression inflates boundary variance at strict IoU thresholds, geometry-blind one-to-one classification struggles to separate adjacent swimmers from duplicate activations, and substituting Normalized Wasserstein Distance (NWD) directly into Task-Aligned Learning (TAL) inflates soft classification targets on off-center anchors. We evaluate \textbf{GauCon}, a selective $P_2/P_3$ Local Gaussian Consensus head paired with \textbf{Decoupled Wasserstein Task-Aligned Learning (DW-TAL)} on YOLO26n-P2. GauCon lifts stride-normalized box offsets into 2D diagonal Gaussians, transforms $3\times 3$ index-aligned spatial neighbors and the stride-$(s{+}1)$ parent cell into a local coordinate frame, and applies damped barycentric interpolation toward the local Wasserstein barycenter while modulating logits via a BatchNorm-free foreground-gated relational MLP. During training, DW-TAL gates Wasserstein candidate matching with a logistic scale gate ($\tau_{\mathrm{px}}=20$ px) and recalibrates positive target scores against true IoU, complemented by annealed dense Gaussian distillation removed before deployment. Adding $714$ parameters ($+0.030\%$ fused, $2.40$M total), GauCon improves TinyPerson test $AP_{50}^{all}$ from $45.58\%$ to $48.53\%$ ($+2.95$ pp, 95\% bootstrap CI $[+1.92, +4.02]$) and $AP_{75}^{all}$ from $6.40\%$ to $7.37\%$ under native $640\times 512$ tiled evaluation ($+1.28$ pp over NWD on $AP_{75}^{all}$, CI $[+0.54, +1.88]$), while reaching $44.13\%$ full-frame $AP_{50}^{all}$ and outperforming Base + Soft-NMS ($43.37\%$). While GauCon improves overall localization and strict $AP_{75}^{all}$, it trails NWD on \textit{tiny1} and tight-crowd recall and raises tiled background false positives over Base.
 \end{abstract}
 
 \section{Introduction}
@@ -52,7 +52,7 @@ Our contributions are:
 \begin{itemize}
   \item We present \textbf{GauCon} (Section~\ref{sec:method_head}), a selective $P_2/P_3$ intra-head module combining index-based coordinate alignment, locally variance-normalized Wasserstein discrepancy, damped barycentric interpolation, and BatchNorm-free foreground-gated logit modulation for $+714$ parameters ($+0.030\%$ fused, $+0.086$ estimated GFLOPs at $1280$).
   \item We formulate \textbf{DW-TAL} (Section~\ref{sec:method_dwtal}), decoupling logistic scale-gated Wasserstein candidate selection from true-IoU soft-target capping, supported by epoch-scheduled one-to-many Gaussian distillation removed before deployment.
-  \item Under controlled $80$-epoch COCO-pretrained benchmarking on TinyPerson against Base, Base + Soft-NMS, and + NWD across tiled ($640\times 512$) and full-frame ($1280\times 1280$) protocols (Figure~\ref{fig:diagnostics_ext}, Tables~\ref{tab:main_results}--\ref{tab:diagnostics}), we analyze both improvements ($+2.95$ pp tiled $AP_{50}^{all}$, $+1.28$ pp tiled $AP_{75}^{all}$ over NWD) and remaining failure modes (\textit{tiny1} recall trade-off, tiled background false positives, and indirect large-object gains lacking component-wise ablations).
+  \item Under controlled $80$-epoch COCO-pretrained benchmarking on TinyPerson against Base, Base + Soft-NMS, and + NWD across tiled ($640\times 512$) and full-frame ($1280\times 1280$) protocols (Figure~\ref{fig:diagnostics_ext}, Tables~\ref{tab:main_results}--\ref{tab:diagnostics}), we quantify overall localization gains ($+2.95$ pp tiled $AP_{50}^{all}$, $+1.28$ pp tiled $AP_{75}^{all}$ over NWD) alongside \textit{tiny1} recall and background false-positive trade-offs.
 \end{itemize}
 
 \begin{figure*}[t]
@@ -67,7 +67,7 @@ Our contributions are:
 
 \textbf{Tiny Person Detection and Gaussian Box Metrics.} TinyPerson~\cite{yu2020tinyperson} revealed severe scale mismatch between ImageNet/COCO pretraining and $2\text{--}20$ px maritime targets, motivating Scale Match~\cite{yu2020tinyperson}, SM+~\cite{jiang2021smplus}, FPN fusion factors~\cite{gong2021fusionfactor}, and SSPNet~\cite{hong2022sspnet}. For lightweight deployment ($<3$M parameters), YOLO11~\cite{ultralytics2024yolo11} and BPD-YOLO~\cite{chao2025bpdyolo} attach a stride-4 $P_2$ branch under greedy NMS, while SAHI~\cite{akyon2022sahi} slices frames at multi-crop latency cost. Because IoU collapses under $1\text{--}2$ px shifts on tiny boxes~\cite{wang2020aitod}, GWD~\cite{yang2021gwd}, NWD~\cite{wang2021nwd,xu2022nwd_isprs}, and RFLA~\cite{chen2021rfla} model boxes as 2D Gaussians. However, NWD relies on $\exp(-\sqrt{W_2^2}/C)$ with a fixed constant $C=12.8$ that breaks scale invariance across pyramid levels; GauCon normalizes transport discrepancy by local variance sums without a scale constant and integrates damped Wasserstein interpolation inside the head.
 
-\textbf{End-to-End NMS-Free Detection and Local Consensus.} DETR~\cite{carion2020detr} and RT-DETR~\cite{zhao2024rtdetr} remove NMS through set prediction and transformer-based query decoding. Applying attention-based interaction at the full spatial resolution of a $320\times 320$ $P_2$ grid would be costly for a nano detector, motivating our convolutional local-consensus design. OneNet (Sun et al., \textit{What Makes for End-to-End Object Detection?}~\cite{sun2021onenet}) showed that convolutional one-to-one detectors benefit from classification-aware matching costs that separate selected predictions from duplicate neighbors, informing dual one-to-many/one-to-one training in YOLOv10~\cite{wang2024yolov10} and YOLO26~\cite{ultralytics2026yolo}. Yet convolutional one-to-one heads lack the multi-box averaging of WBF~\cite{solovyev2021wbf} and the learned suppression mechanisms of Soft-NMS~\cite{bodla2017softnms} and Learning NMS~\cite{hosang2017learning}.
+\textbf{End-to-End NMS-Free Detection and Local Consensus.} DETR~\cite{carion2020detr} and RT-DETR~\cite{zhao2024rtdetr} remove NMS through set prediction and transformer-based query decoding. Applying attention-based interaction at the full spatial resolution of a $320\times 320$ $P_2$ grid would be costly for a nano detector, motivating our convolutional local-consensus design. OneNet~\cite{sun2021onenet} showed that convolutional one-to-one detectors benefit from classification-aware matching costs that separate selected predictions from duplicate neighbors, informing dual one-to-many/one-to-one training in YOLOv10~\cite{wang2024yolov10} and YOLO26~\cite{ultralytics2026yolo}. Yet convolutional one-to-one heads lack the multi-box averaging of WBF~\cite{solovyev2021wbf} and the learned suppression mechanisms of Soft-NMS~\cite{bodla2017softnms} and Learning NMS~\cite{hosang2017learning}.
 
 \textbf{Task-Aligned Assignment and Score Calibration.} TOOD~\cite{feng2021tood} selects positive anchors via $t = s^\alpha u^\beta$ and scales binary cross-entropy targets by peak overlap. Generalized Focal Loss~\cite{li2020gfl} and VarifocalNet~\cite{zhang2021varifocalnet} showed that confidence scores rank detections reliably only when supervised by true IoU. Replacing $u$ with broad Gaussian similarity~\cite{wang2021nwd} inflates targets on low-IoU anchors~\cite{bolya2020tide}, motivating our decoupled DW-TAL formulation.
 
@@ -118,7 +118,7 @@ with $\epsilon = 10^{-6}$. Scaling both boxes by any $\lambda > 0$ multiplies nu
 \subsection{Selective \texorpdfstring{$P_2/P_3$}{P2/P3} GauCon Head}
 \label{sec:method_head}
 
-On coarse $P_4$ ($s{=}16$) and $P_5$ ($s{=}32$) grids, adjacent cells lie $16\text{--}32$ input pixels apart, so neighborhood blending risks blurring medium/large persons ($>28$ px). We therefore activate GauCon selectively on $s \in \{P_2, P_3\}$ (with only $P_2$ and $P_3$ active, while $P_4$ supplies the parent prediction for $P_3$) and preserve exact identity one-to-one heads on $P_4, P_5$. Neighbor tuples $(\tilde{\boldsymbol{\mu}}_k, \tilde{\boldsymbol{\sigma}}_k, s_k)$ with $s_k = \max_c \mathbf{s}_{\mathrm{raw}}(u_k)$ are detached when computing weights, and alignment runs in single precision for mixed-precision stability.
+On coarse $P_4$ ($s{=}16$) and $P_5$ ($s{=}32$) grids, adjacent cells lie $16\text{--}32$ input pixels apart, so neighborhood blending risks blurring medium/large persons ($>28$ px). We therefore activate GauCon selectively on $s \in \{P_2, P_3\}$ (with $P_4$ supplying the parent prediction for $P_3$) and preserve exact identity one-to-one heads on $P_4, P_5$. Neighbor tuples $(\tilde{\boldsymbol{\mu}}_k, \tilde{\boldsymbol{\sigma}}_k, s_k)$ with $s_k = \max_c \mathbf{s}_{\mathrm{raw}}(u_k)$ are detached when computing weights, and alignment runs in single precision for mixed-precision stability.
 
 \textbf{Damped Barycentric Interpolation.} By Agueh and Carlier~\cite{agueh2011barycenters}, the Wasserstein barycenter minimizing $\sum_{k=0}^9 w_k W_2^2(\mathcal{G}, \tilde{\mathcal{G}}_k)$ over diagonal Gaussians has closed form $(\boldsymbol{\mu}^\star, \boldsymbol{\sigma}^\star) = (\sum_{k=0}^9 w_k \tilde{\boldsymbol{\mu}}_k, \sum_{k=0}^9 w_k \tilde{\boldsymbol{\sigma}}_k)$ without variance broadening. Defining self-logit $\ell_0 = \gamma_{\mathrm{box}} \log\sigma(s_0)$ and neighbor logits $\ell_k = \gamma_{\mathrm{box}} \log\sigma(s_k) - \tau_{\mathrm{box}} D_k$ with learnable per-level scalars $\gamma_{\mathrm{box}}, \tau_{\mathrm{box}} > 0$ and damping factor $\beta_{\mathrm{box}} \in (0, 1)$, softmax weights $w_k = \mathrm{softmax}(\boldsymbol{\ell})_k$ yield a damped single-step update toward the barycenter ($\boldsymbol{\mu}_{\mathrm{ref}} = \boldsymbol{\mu}_0 + \beta_{\mathrm{box}}(\boldsymbol{\mu}^\star - \boldsymbol{\mu}_0)$):
 \begin{align}
@@ -204,6 +204,13 @@ Under NMS-free $1280\times 1280$ full-frame inference, NWD lowers validation $mA
 
 \begin{figure*}[t]
   \centering
+  \includegraphics[width=0.92\linewidth]{figures/fig_gaucon_pr_f1.pdf}
+  \caption{\textbf{Threshold-dependent evaluation on TinyPerson Test.} \textbf{(a)} Precision--Recall curves ($\mathrm{IoU}=0.50$) under Tiled ($640\times 512$) and Full-Frame ($1280\times 1280$). \textbf{(b)} F1--Confidence curves: in Tiled mode, GauCon peaks at $F_1 = 0.558$ ($\mathrm{conf}=0.40$) versus Base ($0.539$ at $0.34$) and NWD ($0.559$ at $0.44$).}
+  \label{fig:pr_f1}
+\end{figure*}
+
+\begin{figure*}[t]
+  \centering
   \includegraphics[width=0.88\linewidth]{figures/fig_gaucon_diagnostics.pdf}
   \caption{\textbf{Full-Frame ($1280\times 1280$) TIDE error counts and crowd-density recall.} \textbf{(a)} GauCon cuts localization errors by $731$ boxes ($8{,}408$ vs.\ $9{,}139$) and duplicates by $22.2\%$ ($799$), while background FPs exceed Base ($8{,}683$ vs.\ $7{,}341$) yet remain below NWD ($9{,}021$). \textbf{(b)} Recall at $\mathrm{IoU}=0.50$ stratified by nearest-neighbor distance $d_{\mathrm{NN}}$: GauCon improves crowded ($<10$ px) recall over Base ($+2.87$ pp) yet trails NWD ($38.06\%$ vs.\ $38.71\%$).}
   \label{fig:diagnostics}
@@ -242,7 +249,14 @@ Table~\ref{tab:diagnostics} and Figure~\ref{fig:diagnostics} expose both gains a
   \label{fig:diagnostics_ext}
 \end{figure*}
 
-Because GauCon leaves $P_4/P_5$ unmodified at inference, the gain cannot be attributed directly to local barycentric refinement at those levels. It may be associated with changes to shared backbone and neck representations during joint training, but this remains a hypothesis until component ablations isolate the contributing mechanisms.
+Because GauCon leaves $P_4/P_5$ unmodified at inference, the \textit{reasonable} gain likely stems from shared backbone and neck representation changes during joint training rather than direct $P_4/P_5$ refinement. As shown in Figure~\ref{fig:param_dynamics}, across $80$ epochs $\beta_{\mathrm{box}}$ converges conservatively to $0.0405$ ($P_2$) and $0.0456$ ($P_3$), while transport temperatures differentiate to $\tau_{\mathrm{box}} \in \{1.524, 1.598\}$ and $\tau_{\mathrm{cls}} \in \{1.492, 1.366\}$ and $\mathcal{L}_{\mathrm{distill}}$ decays to $0.0248$.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.88\linewidth]{figures/fig_gaucon_param_dynamics.pdf}
+  \caption{\textbf{Learned GauCon parameter trajectories over $80$ training epochs.} \textbf{(a)} Barycentric damping $\beta_{\mathrm{box}}$ ($0.0405$ on $P_2$, $0.0456$ on $P_3$) and annealed field distillation loss $\mathcal{L}_{\mathrm{distill}}$ ($0.0248$ at epoch $80$). \textbf{(b)} Transport kernel temperatures $\tau_{\mathrm{box}}$ and $\tau_{\mathrm{cls}}$.}
+  \label{fig:param_dynamics}
+\end{figure*}
 
 \begin{table}[t]
 \centering
@@ -261,9 +275,9 @@ Base  & 2,401,660 & 31.948 / 27.683 & \textbf{166.8M} & 69.5 & 39.96 \\
 \end{tabular*}
 \end{table}
 
-\noindent $^\ast$ The post-fusion profiler reports $27.683$ GFLOPs but omits the custom $1\times1$ MLP. Adding its separately estimated $0.086$ GFLOPs gives approximately $27.769$ GFLOPs for GauCon.
+\noindent $^\ast$ Standard FLOPs profiling omits the custom $1\times 1$ gating MLP; adding its $0.086$ GFLOPs yields $27.769$ GFLOPs post-fusion.
 
-Single-session timing records $13.52$ ms ($73.95$ FPS) for GauCon versus $14.39$ ms ($69.51$ FPS) for Base. This apparent $0.86$ ms latency advantage is not reliable evidence of a speedup because timing was collected in one session; repeated independent profiling runs are needed.
+Because timing was measured in a single session ($100$ iterations), the $0.86$ ms difference between GauCon ($13.52$ ms, $73.95$ FPS) and Base ($14.39$ ms, $69.51$ FPS) lies within single-run GPU clock variance and does not establish a latency speedup.
 
 \begin{figure*}[t]
   \centering
@@ -272,10 +286,19 @@ Single-session timing records $13.52$ ms ($73.95$ FPS) for GauCon versus $14.39$
   \label{fig:qualitative}
 \end{figure*}
 
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.92\linewidth]{figures/fig_gaucon_failure_cases.pdf}
+  \caption{\textbf{Representative GauCon failure modes with zoomed insets ($\mathrm{conf} \ge 0.25$).} \textbf{(a)} Missed \textit{tiny1} swimmers blending into sea waves (Tiled). \textbf{(b)} Background false positives on high-contrast waves and coastal rocks (Tiled). \textbf{(c)} Missed $2\text{--}4$ px targets after downscaling 4K frames to $1280\times 1280$ (Full).}
+  \label{fig:failure_cases}
+\end{figure*}
+
 \section{Limitations and Conclusion}
 \label{sec:conclusion}
 
-Five methodological and empirical limitations bound our findings: (1) \textbf{Missing component ablations:} without disabling the Wasserstein barycenter ($\beta_{\mathrm{box}}{=}0$), FG-Gate, DW-TAL, and distillation individually, gains cannot be attributed to one component; this is particularly relevant because $\beta_{\mathrm{box}}$ converges to $\approx 0.04$ while \textit{reasonable} gains ($+8.33$ pp) likely stem indirectly from shared training dynamics; (2) \textbf{Single training seed ($42$):} while $1{,}000$-resample test bootstrap separates GauCon from Base ($+2.95$ pp tiled $AP_{50}$, CI $[+1.92, +4.02]$) and NWD on $AP_{75}^{all}$, full-frame $AP_{50}$ over NWD ($+0.89$ pp, CI $[-0.12, +1.90]$) spans zero and multi-seed variance remains unmeasured; (3) \textbf{Small-object trade-offs:} GauCon beats Base and Base + Soft-NMS ($44.13\%$ vs.\ $43.37\%$), yet trails NWD on \textit{tiny1} and crowded recall while raising tiled background false positives by $+28.7\%$ over Base; (4) \textbf{Single-session latency noise:} multi-run confidence intervals are needed for FPS; and (5) \textbf{Cross-paper comparability:} prior literature~\cite{yu2020tinyperson,chao2025bpdyolo} uses distinct protocols, scratch $300$-epoch schedules, or two-class splits, and multi-class VisDrone~\cite{zhu2021visdrone} plus RFLA/retrained BPD-YOLO controls remain future work. Within these bounds, GauCon + DW-TAL adds $+714$ parameters and $+0.086$ GFLOPs to advance overall TinyPerson $AP_{50}^{all}$ and strict $AP_{75}^{all}$ across tiled and full-frame evaluation.
+We presented GauCon and DW-TAL on YOLO26n-P2 for NMS-free tiny person detection. Adding $+714$ parameters and $+0.086$ GFLOPs, the proposed design raises TinyPerson $AP_{50}^{all}$ from $45.58\%$ to $48.53\%$ ($+2.95$ pp, 95\% CI $[+1.92, +4.02]$) and $AP_{75}^{all}$ from $6.40\%$ to $7.37\%$ ($+1.28$ pp over NWD) under $640\times 512$ tiled evaluation, while reaching $44.13\%$ full-frame $AP_{50}^{all}$ ahead of Base ($43.08\%$), Base + Soft-NMS ($43.37\%$), and NWD ($43.24\%$).
+
+Several limitations bound these findings and guide future work. First, controlled component ablations disabling $\beta_{\mathrm{box}}$, FG-Gate, DW-TAL, and distillation individually are needed to isolate each mechanism's contribution, especially as $\beta_{\mathrm{box}}$ converges to $\approx 0.04$ while \textit{reasonable} gains ($+8.33$ pp) suggest indirect representation effects. Second, training uses a single seed ($42$), so multi-seed variance remains unmeasured and the full-frame $AP_{50}^{all}$ margin over NWD ($+0.89$ pp, CI $[-0.12, +1.90]$) spans zero. Third, GauCon still trails NWD on \textit{tiny1} and tight-crowd recall while increasing tiled background false positives by $+28.7\%$ over Base. Finally, multi-session latency profiling, cross-protocol retraining of RFLA and BPD-YOLO, and multi-class VisDrone~\cite{zhu2021visdrone} evaluation remain open for future study.
 
 \FloatBarrier
 {\small

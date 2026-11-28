@@ -61,7 +61,7 @@ def predict_split(
             conf=conf,
             max_det=200,
             device=device,
-            half=use_half,
+            quantize="fp16" if use_half else None,
             verbose=False,
         )
         rows = []
