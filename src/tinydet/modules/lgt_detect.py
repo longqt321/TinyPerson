@@ -202,6 +202,7 @@ class LGTDetect(Detect):
         max_active_levels: int = 4,
         fg_gate: bool = False,
         enable_cls_gate: bool = True,
+        enable_box_barycenter: bool = True,
     ) -> None:
         super().__init__(nc=nc, reg_max=reg_max, end2end=end2end, ch=ch)
         if end2end:
@@ -218,6 +219,7 @@ class LGTDetect(Detect):
         self.active_nl = min(self.nl, self.max_active_levels)
         self.fg_gate = bool(fg_gate)
         self.enable_cls_gate = bool(enable_cls_gate)
+        self.enable_box_barycenter = bool(enable_box_barycenter)
         self._distill_decay: float = 1.0
 
         stencil_ch = 6 if self.nc > 1 else 5
@@ -490,22 +492,25 @@ class LGTDetect(Detect):
                 del cand_s
 
             # 1. Unified Local Wasserstein Barycenter box refinement (works for reg_max == 1 AND reg_max > 1)
-            tau_box = F.softplus(self.lgt_log_tau_box[level_idx]) + 0.1
-            gamma_box = F.softplus(self.lgt_log_gamma_box[level_idx])
-            beta_box = torch.sigmoid(self.lgt_logit_beta_box[level_idx])
+            if self.enable_box_barycenter:
+                tau_box = F.softplus(self.lgt_log_tau_box[level_idx]) + 0.1
+                gamma_box = F.softplus(self.lgt_log_gamma_box[level_idx])
+                beta_box = torch.sigmoid(self.lgt_logit_beta_box[level_idx])
 
-            logit_0 = gamma_box * log_q[:, :1]
-            logit_nb = (gamma_box * log_q[:, 1:] - tau_box * dist_nb).masked_fill(
-                ~same_cls_mask, -1e4
-            )
-            logits_w = torch.cat((logit_0, logit_nb), dim=1)
-            weights_nb = torch.softmax(logits_w, dim=1)[:, 1:].unsqueeze(1)  # (B, 1, 9, H, W)
+                logit_0 = gamma_box * log_q[:, :1]
+                logit_nb = (gamma_box * log_q[:, 1:] - tau_box * dist_nb).masked_fill(
+                    ~same_cls_mask, -1e4
+                )
+                logits_w = torch.cat((logit_0, logit_nb), dim=1)
+                weights_nb = torch.softmax(logits_w, dim=1)[:, 1:].unsqueeze(1)  # (B, 1, 9, H, W)
 
-            delta_mu = (weights_nb * nb_delta_mu).sum(dim=2)
-            delta_sig = (weights_nb * nb_delta_sig).sum(dim=2)
-            mu_ref = mu_0 + beta_box * delta_mu
-            sig_ref = (sig_0 + beta_box * delta_sig).clamp(min=0.05)
-            refined_ltrb = gaussian_to_ltrb(mu_ref, sig_ref).to(raw_box.dtype)
+                delta_mu = (weights_nb * nb_delta_mu).sum(dim=2)
+                delta_sig = (weights_nb * nb_delta_sig).sum(dim=2)
+                mu_ref = mu_0 + beta_box * delta_mu
+                sig_ref = (sig_0 + beta_box * delta_sig).clamp(min=0.05)
+                refined_ltrb = gaussian_to_ltrb(mu_ref, sig_ref).to(raw_box.dtype)
+            else:
+                refined_ltrb = raw_box
 
             # 2. Differentiable Class-Aware NMS Dominance & Consensus Gate
             tau_cls = F.softplus(self.lgt_log_tau_cls[level_idx]) + 0.1

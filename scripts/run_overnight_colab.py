@@ -16,6 +16,7 @@ and raises CUDA OOM, the runner automatically halves ``--batch`` and retries cle
 from __future__ import annotations
 
 import argparse
+import gc
 import os
 import shutil
 import subprocess
@@ -31,25 +32,30 @@ import torch
 
 from tinydet.utils.runtime import (
     DEFAULT_HF_DATASET_REPO,
+    cleanup_local_disk_after_verified_run,
     default_drive_backup_root,
     default_hf_runs_repo,
     default_output_root,
     detect_host,
     ensure_hf_auth,
+    ensure_hf_write_access,
     stable_run_id,
+    upload_folder_verified,
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
 # Ordered Publication Matrix: (phase, exp_yaml, seed, preferred_batch_40gb)
 CAMPAIGN_JOBS: list[tuple[str, str, int, int]] = [
-    # Phase FAST: 80-Epoch Pretrained Fair TinyPerson Paper Suite (batch=16 across all 6 jobs — ~1.3h on A100!)
+    # Phase FAST: 80-Epoch Pretrained Fair TinyPerson Paper Suite (batch=16 across all 8 jobs)
     ("FAST", "configs/experiment/paper_fast/tp80_yolo26n_lgt.yaml", 42, 16),
     ("FAST", "configs/experiment/paper_fast/tp80_yolo26n_base.yaml", 42, 16),
     ("FAST", "configs/experiment/paper_fast/tp80_yolo26n_nwd.yaml", 42, 16),
     ("FAST", "configs/experiment/paper_fast/tp80_yolo11n_nms.yaml", 42, 16),
     ("FAST", "configs/experiment/paper_fast/tp80_abl_nodwtal.yaml", 42, 16),
     ("FAST", "configs/experiment/paper_fast/tp80_abl_nogate.yaml", 42, 16),
+    ("FAST", "configs/experiment/paper_fast/tp80_abl_nobox.yaml", 42, 16),
+    ("FAST", "configs/experiment/paper_fast/tp80_abl_nodistill.yaml", 42, 16),
     # Phase A: TinyPerson Headline (seed 42) — ~2.0h on A100 (tp_yolo26n_lgt seed42 reuses colab-seed42!)
     ("A", "configs/experiment/paper/tp_yolo26n_lgt.yaml", 42, 32),
     ("A", "configs/experiment/paper/tp_yolo26n_base.yaml", 42, 32),
@@ -223,6 +229,76 @@ def _run_job_with_oom_fallback(
     return False, batch, "exhausted_oom_retries"
 
 
+def _run_post_campaign_synthesis(
+    output_root: Path,
+    run_id: str,
+    hf_runs_repo: str | None,
+    hf_token: str | None,
+    manifest_path: Path,
+) -> bool:
+    """Generate comparative figures, qualitative panels, and Grad-CAM maps, then verify upload to HF."""
+    artifacts_dir = output_root / "paper_artifacts"
+    figures_dir = artifacts_dir / "figures"
+    figures_dir.mkdir(parents=True, exist_ok=True)
+    if manifest_path.is_file():
+        shutil.copy2(manifest_path, artifacts_dir / "campaign_status.json")
+
+    post_cmds: list[tuple[str, list[str]]] = [
+        (
+            "paper_figures",
+            [sys.executable, "-u", str(REPO_ROOT / "scripts/generate_paper_figures.py"), "--runs-root", str(output_root), "--run-id", run_id],
+        ),
+        (
+            "qualitative_gallery",
+            [sys.executable, "-u", str(REPO_ROOT / "scripts/export_lgt_qualitative.py"), "--runs-root", str(output_root), "--run-id", run_id],
+        ),
+    ]
+    sample_imgs = sorted((REPO_ROOT / "docs/report/figures").glob("r_*.png"))[:3]
+    if sample_imgs:
+        post_cmds.append(
+            (
+                "gradcam_comparison",
+                [
+                    sys.executable,
+                    "-u",
+                    str(REPO_ROOT / "scripts/export_gradcam_comparison.py"),
+                    "--runs-root",
+                    str(output_root),
+                    "--run-id",
+                    run_id,
+                    "--out-dir",
+                    str(figures_dir),
+                    "--images",
+                    *[str(p) for p in sample_imgs],
+                ],
+            )
+        )
+
+    for label, cmd in post_cmds:
+        print(f"[post-campaign] Running {label}...", flush=True)
+        rc = subprocess.run(cmd, cwd=str(REPO_ROOT), check=False).returncode
+        if rc != 0:
+            print(f"[post-campaign] Warning: {label} exited with code {rc}", flush=True)
+
+    for fig_dir in (REPO_ROOT / "docs/report/figures", REPO_ROOT / "paper/figures"):
+        if fig_dir.is_dir():
+            for f in fig_dir.glob("fig_gaucon_*"):
+                if f.is_file():
+                    shutil.copy2(f, figures_dir / f.name)
+
+    if hf_runs_repo:
+        print(f"[post-campaign] Uploading verified paper_artifacts -> hf://{hf_runs_repo}/paper_artifacts...", flush=True)
+        upload_folder_verified(
+            artifacts_dir,
+            "paper_artifacts",
+            hf_runs_repo,
+            hf_token,
+            required_files=["campaign_status.json"],
+            commit_message="Upload verified post-campaign artifacts",
+        )
+    return True
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -233,6 +309,7 @@ def main() -> int:
     parser.add_argument("--hf-dataset", default=DEFAULT_HF_DATASET_REPO)
     parser.add_argument("--hf-runs-repo", default=None)
     parser.add_argument("--wandb-group", default="lgt-paper-v1")
+    parser.add_argument("--skip-post-synthesis", action="store_true")
     args = parser.parse_args()
 
     os.environ["PYTHONUNBUFFERED"] = "1"
@@ -247,6 +324,10 @@ def main() -> int:
     if not torch.cuda.is_available():
         print("[campaign] ERROR: No CUDA GPU available!", file=sys.stderr)
         return 1
+
+    if hf_runs_repo:
+        print(f"[campaign] Verifying HF write access to {hf_runs_repo} before starting...", flush=True)
+        ensure_hf_write_access(hf_runs_repo, hf_token)
 
     gpu_name = torch.cuda.get_device_name(0)
     vram_gb = torch.cuda.get_device_properties(0).total_memory / 2**30
@@ -284,18 +365,24 @@ def main() -> int:
         run_dir = output_root / exp_name / run_id
         start_batch = _initial_batch_for_vram(pref_batch, vram_gb)
 
-        # Check remote HF Hub first so restarting a disconnected Colab skips finished runs immediately
-        if hf_runs_repo and not (run_dir / "metrics" / "eval_complete.flag").is_file():
+        needs_native = exp_name.startswith("tp")
+        is_eval_done = (run_dir / "metrics" / "eval_complete.flag").is_file() and (
+            not needs_native or (run_dir / "metrics" / "eval_native_complete.flag").is_file()
+        )
+
+        # Check remote HF Hub first so restarting a disconnected Colab restores checkpoints & skips/resumes cleanly
+        if hf_runs_repo and not is_eval_done:
             from tinydet.utils.runtime import restore_run_from_hf
 
             restore_run_from_hf(run_dir, hf_runs_repo, hf_token)
+            is_eval_done = (run_dir / "metrics" / "eval_complete.flag").is_file() and (
+                not needs_native or (run_dir / "metrics" / "eval_native_complete.flag").is_file()
+            )
 
-        if (run_dir / "training" / "completed.flag").is_file() and (
-            run_dir / "metrics" / "eval_complete.flag"
-        ).is_file():
+        if (run_dir / "training" / "completed.flag").is_file() and is_eval_done:
             print(
                 f"\n[campaign] [{idx}/{len(selected_jobs)}] SKIP {exp_name}/{run_id} "
-                "(training + full paper evaluation already completed!)",
+                "(training + full & native paper evaluation already completed!)",
                 flush=True,
             )
             status_payload["jobs"].append({
@@ -353,10 +440,23 @@ def main() -> int:
             "finished_at_utc": datetime.now(UTC).isoformat(),
         })
         _sync_campaign_manifest(manifest_path, status_payload, hf_runs_repo, hf_token, drive_root)
+        cleanup_local_disk_after_verified_run(run_dir)
+        gc.collect()
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
 
     status_payload["completed_at_utc"] = datetime.now(UTC).isoformat()
     status_payload["failures"] = failures
     _sync_campaign_manifest(manifest_path, status_payload, hf_runs_repo, hf_token, drive_root)
+
+    if not args.skip_post_synthesis and selected_jobs:
+        _run_post_campaign_synthesis(
+            output_root=output_root,
+            run_id=stable_run_id(42, host),
+            hf_runs_repo=hf_runs_repo,
+            hf_token=hf_token,
+            manifest_path=manifest_path,
+        )
 
     print("=" * 78, flush=True)
     print(

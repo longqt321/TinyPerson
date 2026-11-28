@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import signal
 import sys
 import tempfile
 from dataclasses import asdict, replace
@@ -301,6 +302,79 @@ def _predict_split_boxes(
     return output_json
 
 
+def _pad32(val: int) -> int:
+    return ((int(val) + 31) // 32) * 32
+
+
+def _predict_native_fullres_boxes(
+    checkpoint: Path,
+    image_paths: list[Path],
+    output_json: Path,
+    *,
+    max_det: int = 1000,
+    conf: float = 0.001,
+) -> Path:
+    """Run NMS-free inference at native 1:1 resolution (padded to stride 32, never resized)."""
+    from collections import defaultdict
+
+    import torch
+    from PIL import Image
+    from ultralytics import YOLO
+
+    from tinydet.models.ultralytics import register_ultralytics_modules
+    from tinydet.utils.experiment import write_json
+
+    register_ultralytics_modules()
+    use_half = torch.cuda.is_available()
+    model = YOLO(str(checkpoint))
+
+    groups: dict[tuple[int, int], list[Path]] = defaultdict(list)
+    for img_path in image_paths:
+        with Image.open(img_path) as im:
+            w, h = im.size
+        groups[(_pad32(h), _pad32(w))].append(img_path)
+
+    predictions: list[dict[str, Any]] = []
+    oom_skipped = 0
+    for (h_pad, w_pad), group_paths in sorted(groups.items()):
+        try:
+            with tempfile.TemporaryDirectory(prefix="tinydet-native-") as tmp:
+                list_file = Path(tmp) / "sources.txt"
+                list_file.write_text("\n".join(str(p.resolve()) for p in group_paths) + "\n")
+                results = model.predict(
+                    source=str(list_file),
+                    stream=True,
+                    imgsz=(h_pad, w_pad),
+                    rect=True,
+                    batch=1,
+                    conf=conf,
+                    max_det=max_det,
+                    half=use_half,
+                    verbose=False,
+                )
+                for res in results:
+                    boxes = res.boxes
+                    predictions.append({
+                        "path": str(Path(res.path).resolve()),
+                        "boxes": boxes.xyxy.cpu().tolist() if boxes is not None else [],
+                        "scores": boxes.conf.cpu().tolist() if boxes is not None else [],
+                        "classes": [int(v) for v in boxes.cls.cpu().tolist()] if boxes is not None else [],
+                    })
+        except torch.OutOfMemoryError:
+            if torch.cuda.is_available():
+                torch.cuda.empty_cache()
+            for p in group_paths:
+                oom_skipped += 1
+                predictions.append({"path": str(p.resolve()), "boxes": [], "scores": [], "classes": []})
+            print(
+                f"[auto-eval] Warning: CUDA OOM at native {w_pad}x{h_pad} ({len(group_paths)} images skipped).",
+                flush=True,
+            )
+
+    write_json(output_json, {"images": predictions, "oom_skipped": oom_skipped})
+    return output_json
+
+
 def run_post_training_evaluation(run: Path, dataset_yaml: Path, config: ExperimentConfig) -> None:
     """Execute hardware profiler + full benchmark/diagnostic suite so every run is paper-ready."""
     from tinydet.evaluation.benchmark import benchmark as run_hw_benchmark
@@ -421,6 +495,23 @@ def run_post_training_evaluation(run: Path, dataset_yaml: Path, config: Experime
                 f"AP@0.75={tp_tiled['all']['AP@0.75']:.4f} | MR@0.50={tp_tiled['all']['MR@0.50']:.4f}",
                 flush=True,
             )
+
+            native_pred_path = metrics_dir / "test_predictions_native.json"
+            if not (metrics_dir / "eval_native_complete.flag").is_file():
+                print("[auto-eval] 3/4 Running Native Full-Res (unresized 1:1, stride-32 pad, NMS-free)...", flush=True)
+                _predict_native_fullres_boxes(checkpoint, test_imgs, native_pred_path, max_det=1000)
+                tp_native = evaluate_tinyperson(test_ann, native_pred_path, class_mode="merge")
+                write_json(metrics_dir / "tinyperson_test_native.json", tp_native)
+                coco_native = evaluate_coco_suite(test_ann, native_pred_path, collapse_single_class=True)
+                write_json(metrics_dir / "coco_test_native_suite.json", coco_native)
+                (metrics_dir / "eval_native_complete.flag").write_text("completed\n")
+                print(
+                    f"[auto-eval] TinyPerson TEST (Native 1:1): all AP@0.50={tp_native['all']['AP@0.50']:.4f} | "
+                    f"tiny AP@0.50={tp_native['tiny']['AP@0.50']:.4f} | "
+                    f"tiny1 AP@0.50={tp_native['tiny1']['AP@0.50']:.4f} | "
+                    f"AP@0.75={tp_native['all']['AP@0.75']:.4f} | MR@0.50={tp_native['all']['MR@0.50']:.4f}",
+                    flush=True,
+                )
     else:
         print("[auto-eval] 2/3 Scoring VisDrone val & test-dev splits (COCO-100 + VisDrone-500 + TIDE)...", flush=True)
         for split_key, ann_name, out_name in (
@@ -554,6 +645,13 @@ def main(argv: list[str] | None = None) -> int:
 
     on_epoch_end = _on_epoch_end if (use_drive or (hf_runs_repo and run_local is not None)) else None
 
+    def _on_preempt_signal(signum: int, _frame) -> None:
+        print(f"\n[signal] Caught signal {signum}; flushing emergency backup to HF Hub...", flush=True)
+        raise SystemExit(128 + signum)
+
+    for _sig in (signal.SIGTERM, signal.SIGINT):
+        signal.signal(_sig, _on_preempt_signal)
+
     run: Path | None = run_local if (already_trained or args.eval_only) else None
     try:
         if already_trained or args.eval_only:
@@ -589,7 +687,11 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"[finalize] Warning: {exc}", flush=True)
 
         if run is not None and not args.no_auto_eval:
-            if not (run / "metrics" / "eval_complete.flag").is_file() or args.eval_only:
+            is_tp = "tinyperson" in str(config.data.get("config", "")).lower()
+            eval_done = (run / "metrics" / "eval_complete.flag").is_file() and (
+                not is_tp or (run / "metrics" / "eval_native_complete.flag").is_file()
+            )
+            if not eval_done or args.eval_only:
                 run_post_training_evaluation(run, dataset_yaml, config)
             else:
                 print(f"[auto-eval] Metrics already complete in {run / 'metrics'}; skipping.", flush=True)
@@ -605,6 +707,7 @@ def main(argv: list[str] | None = None) -> int:
                     hf_token,
                     force=True,
                     run_as_background=False,
+                    raise_on_error=True,
                 )
 
     print(f"Run directory: {run}", flush=True)

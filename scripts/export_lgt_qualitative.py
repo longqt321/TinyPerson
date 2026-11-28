@@ -21,22 +21,19 @@ import numpy as np
 import orjson
 from PIL import Image
 
+from tinydet.research.plot_style import (
+    C_BASE,
+    C_GT,
+    C_IGN,
+    C_NWD,
+    C_OURS,
+    apply_publication_theme,
+    resolve_lang_targets,
+    save_dual,
+)
 from tinydet.utils.runtime import DEFAULT_HF_DATASET_REPO, discover_dataset
 
-mpl.rcParams.update({
-    "font.family": "serif",
-    "font.serif": ["DejaVu Serif", "Times New Roman"],
-    "mathtext.fontset": "stix",
-    "font.size": 8.0,
-    "pdf.fonttype": 42,
-    "ps.fonttype": 42,
-})
-
-C_GT = "#009E73"
-C_IGN = "#E69F00"
-C_BASE = "#0072B2"
-C_NWD = "#7C3AED"
-C_OURS = "#D55E00"
+apply_publication_theme()
 
 
 def _index_preds(pred_json: Path) -> dict[str, tuple[np.ndarray, np.ndarray]]:
@@ -62,7 +59,6 @@ def _draw_boxes(
 ) -> int:
     count = 0
     placed: list[tuple[float, float]] = []
-    # Count visible boxes first to reduce label clutter in high-density crops (> 12 boxes)
     vis = [
         ((x1, y1, x2, y2), sc)
         for (x1, y1, x2, y2), sc in zip(boxes, scores)
@@ -168,7 +164,6 @@ def _select_scenes(
         no = _count_in_crop(*ours_p[fname], conf, x0, y0, crop_size)
 
         if prefer_clutter_diff:
-            # Find scenes where Ours matches GT count closely while avoiding NWD over-detection/clutter
             score = -2.0 * abs(no - len(in_gt)) + abs(nn - len(in_gt)) + 0.5 * (len(in_gt) - abs(nb - len(in_gt)))
         else:
             score = (no - nb) - 1.5 * abs(no - len(in_gt))
@@ -196,6 +191,7 @@ def _render_row(
     conf: float,
     row_tag: str | None = None,
     show_titles: bool = True,
+    lang: str = "vi",
 ) -> tuple[int, int, int, int]:
     with Image.open(img_p) as pil_im:
         crop = pil_im.convert("RGB").crop((x0, y0, x0 + crop_size, y0 + crop_size))
@@ -225,7 +221,8 @@ def _render_row(
     if row_tag:
         axes_row[0].set_ylabel(row_tag, fontsize=7.5, fontweight="bold", labelpad=4)
     if show_titles:
-        axes_row[0].set_title(f"(a) GT ({n_gt})", fontsize=7.8, fontweight="bold", pad=3)
+        gt_lbl = "Nhãn thật" if lang == "vi" else "GT"
+        axes_row[0].set_title(f"(a) {gt_lbl} ({n_gt})", fontsize=7.8, fontweight="bold", pad=3)
         axes_row[1].set_title(f"(b) Base ({nb}/{n_gt})", fontsize=7.8, fontweight="bold", pad=3)
         axes_row[2].set_title(f"(c) + NWD ({nn}/{n_gt})", fontsize=7.8, fontweight="bold", pad=3)
         axes_row[3].set_title(f"(d) + GauCon ({no}/{n_gt})", fontsize=7.8, fontweight="bold", pad=3)
@@ -238,6 +235,7 @@ def main() -> int:
     parser.add_argument("--nwd-dir", type=Path, default=Path("outputs/tp80_yolo26n_nwd/colab-seed42/metrics"))
     parser.add_argument("--ours-dir", type=Path, default=Path("outputs/tp80_yolo26n_lgt/colab-seed42/metrics"))
     parser.add_argument("--conf", type=float, default=0.25)
+    parser.add_argument("--lang", choices=["en", "vi", "both"], default="both")
     args = parser.parse_args()
 
     ds_yaml = discover_dataset(None, "tinyperson-yolo-v2", "local", Path.cwd(), hf_repo=DEFAULT_HF_DATASET_REPO)
@@ -260,40 +258,39 @@ def main() -> int:
     crop_size = 260
     s1 = _select_scenes(anno, img_dir, base_t, nwd_t, ours_t, args.conf, crop_size, min_gt=5, max_gt=10)
     s2 = _select_scenes(anno, img_dir, base_t, nwd_t, ours_t, args.conf, crop_size, min_gt=8, max_gt=22, avoid_names={s1[0].name}, prefer_clutter_diff=True)
-    # Scene 3: Full-frame 1280 challenge showing scale loss on ultra-tiny targets (<6 px) vs Tiled
     s3 = _select_scenes(anno, img_dir, base_f, nwd_f, ours_f, args.conf, crop_size, min_gt=5, max_gt=15, avoid_names={s1[0].name, s2[0].name})
 
-    # 1. Single-row compact 4-column figure for WACV paper
-    fig1, axes1 = plt.subplots(1, 4, figsize=(6.85, 1.92))
-    c1 = _render_row(axes1, *s1, crop_size, base_t, nwd_t, ours_t, args.conf, show_titles=True)
-    fig1.subplots_adjust(left=0.005, right=0.995, top=0.87, bottom=0.01, wspace=0.04)
-    for out_d in (Path("paper/figures"), Path("docs/report/figures")):
-        out_d.mkdir(parents=True, exist_ok=True)
-        fig1.savefig(out_d / "fig_gaucon_qualitative.pdf", format="pdf", bbox_inches="tight", pad_inches=0.02)
-        fig1.savefig(out_d / "fig_gaucon_qualitative.png", format="png", dpi=300, bbox_inches="tight", pad_inches=0.02)
-    plt.close(fig1)
+    for lang_code, out_dirs in resolve_lang_targets(args.lang):
+        fig1, axes1 = plt.subplots(1, 4, figsize=(6.85, 1.92))
+        c1 = _render_row(axes1, *s1, crop_size, base_t, nwd_t, ours_t, args.conf, show_titles=True, lang=lang_code)
+        fig1.subplots_adjust(left=0.005, right=0.995, top=0.87, bottom=0.01, wspace=0.04)
+        save_dual(fig1, out_dirs, "fig_gaucon_qualitative")
 
-    # 2. Multi-scene 3x4 gallery for Course Report
-    fig2, axes2 = plt.subplots(3, 4, figsize=(6.85, 5.45))
-    c_r1 = _render_row(axes2[0], *s1, crop_size, base_t, nwd_t, ours_t, args.conf, row_tag="Tiled\nVen biển", show_titles=False)
-    c_r2 = _render_row(axes2[1], *s2, crop_size, base_t, nwd_t, ours_t, args.conf, row_tag="Tiled\nĐông đúc", show_titles=False)
-    c_r3 = _render_row(axes2[2], *s3, crop_size, base_f, nwd_f, ours_f, args.conf, row_tag="Full-1280\nGiới hạn", show_titles=False)
-    col_heads = ["(a) Ground Truth", "(b) Base", "(c) + NWD", "(d) + GauCon (Ours)"]
-    for j, ch in enumerate(col_heads):
-        axes2[0, j].set_title(ch, fontsize=8.0, fontweight="bold", pad=4)
-    for row_i, counts in enumerate((c_r1, c_r2, c_r3)):
-        gt_n, b_n, n_n, o_n = counts
-        axes2[row_i, 0].set_xlabel(f"GT={gt_n}", fontsize=7.0, labelpad=2)
-        axes2[row_i, 1].set_xlabel(f"Pred={b_n}/{gt_n}", fontsize=7.0, labelpad=2)
-        axes2[row_i, 2].set_xlabel(f"Pred={n_n}/{gt_n}", fontsize=7.0, labelpad=2)
-        axes2[row_i, 3].set_xlabel(f"Pred={o_n}/{gt_n}", fontsize=7.0, labelpad=2)
-    fig2.subplots_adjust(left=0.07, right=0.995, top=0.94, bottom=0.05, wspace=0.04, hspace=0.18)
-    for out_d in (Path("paper/figures"), Path("docs/report/figures")):
-        fig2.savefig(out_d / "fig_gaucon_qualitative_gallery.pdf", format="pdf", bbox_inches="tight", pad_inches=0.02)
-        fig2.savefig(out_d / "fig_gaucon_qualitative_gallery.png", format="png", dpi=300, bbox_inches="tight", pad_inches=0.02)
-    plt.close(fig2)
+        if lang_code == "vi":
+            tags = ("Tiled\nVen biển", "Tiled\nĐông đúc", "Full-1280\nGiới hạn")
+            col_heads = ["(a) Nhãn thật (GT)", "(b) Base", "(c) + NWD", "(d) + GauCon (Đề xuất)"]
+            pred_prefix = "Dự đoán"
+        else:
+            tags = ("Tiled\nCoastal", "Tiled\nCrowded", "Full-1280\nLimit")
+            col_heads = ["(a) Ground Truth", "(b) Base", "(c) + NWD", "(d) + GauCon (Ours)"]
+            pred_prefix = "Pred"
 
-    print(f"[qualitative] Scene1={s1[0].name} {c1}; Scene2={s2[0].name} {c_r2}; Scene3={s3[0].name} {c_r3}")
+        fig2, axes2 = plt.subplots(3, 4, figsize=(6.85, 5.45))
+        c_r1 = _render_row(axes2[0], *s1, crop_size, base_t, nwd_t, ours_t, args.conf, row_tag=tags[0], show_titles=False, lang=lang_code)
+        c_r2 = _render_row(axes2[1], *s2, crop_size, base_t, nwd_t, ours_t, args.conf, row_tag=tags[1], show_titles=False, lang=lang_code)
+        c_r3 = _render_row(axes2[2], *s3, crop_size, base_f, nwd_f, ours_f, args.conf, row_tag=tags[2], show_titles=False, lang=lang_code)
+        for j, ch in enumerate(col_heads):
+            axes2[0, j].set_title(ch, fontsize=8.0, fontweight="bold", pad=4)
+        for row_i, counts in enumerate((c_r1, c_r2, c_r3)):
+            gt_n, b_n, n_n, o_n = counts
+            axes2[row_i, 0].set_xlabel(f"GT={gt_n}", fontsize=7.0, labelpad=2)
+            axes2[row_i, 1].set_xlabel(f"{pred_prefix}={b_n}/{gt_n}", fontsize=7.0, labelpad=2)
+            axes2[row_i, 2].set_xlabel(f"{pred_prefix}={n_n}/{gt_n}", fontsize=7.0, labelpad=2)
+            axes2[row_i, 3].set_xlabel(f"{pred_prefix}={o_n}/{gt_n}", fontsize=7.0, labelpad=2)
+        fig2.subplots_adjust(left=0.07, right=0.995, top=0.94, bottom=0.05, wspace=0.04, hspace=0.18)
+        save_dual(fig2, out_dirs, "fig_gaucon_qualitative_gallery")
+
+    print(f"[qualitative] Scene1={s1[0].name} {c1}; Scene2={s2[0].name} {c_r2}; Scene3={s3[0].name} {c_r3} (lang={args.lang})")
     return 0
 
 

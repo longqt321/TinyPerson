@@ -34,10 +34,15 @@ def _time_forward_ms(net: torch.nn.Module, sample: torch.Tensor, warmup: int, it
     return elapsed_ms, peak_mb
 
 
-def benchmark(run: Path, iterations: int = 100, warmup: int = 15) -> dict[str, Any]:
+def benchmark(
+    run: Path,
+    iterations: int = 100,
+    warmup: int = 15,
+    sessions: int = 5,
+) -> dict[str, Any]:
     register_ultralytics_modules()
-    if iterations <= 0 or warmup < 0:
-        raise ValueError("iterations must be positive and warmup nonnegative")
+    if iterations <= 0 or warmup < 0 or sessions <= 0:
+        raise ValueError("iterations and sessions must be positive and warmup nonnegative")
     if not torch.cuda.is_available():
         raise RuntimeError("Benchmark requires a CUDA GPU")
     config = yaml.safe_load((run / "config.yaml").read_text())
@@ -66,7 +71,22 @@ def benchmark(run: Path, iterations: int = 100, warmup: int = 15) -> dict[str, A
     if use_half:
         fused_net = fused_net.half()
     sample = torch.zeros(1, 3, size, size, device="cuda", dtype=dtype)
-    latency_ms, gpu_memory_mb = _time_forward_ms(fused_net, sample, warmup=warmup, iterations=iterations)
+    latencies: list[float] = []
+    peak_memories: list[float] = []
+    for _ in range(sessions):
+        lat_ms, mem_mb = _time_forward_ms(fused_net, sample, warmup=warmup, iterations=iterations)
+        latencies.append(lat_ms)
+        peak_memories.append(mem_mb)
+
+    import numpy as np
+
+    lat_arr = np.asarray(latencies, dtype=np.float64)
+    fps_arr = 1000.0 / np.maximum(lat_arr, 1e-6)
+    latency_ms = float(np.mean(lat_arr))
+    latency_std_ms = float(np.std(lat_arr, ddof=1)) if lat_arr.size > 1 else 0.0
+    fps_mean = float(np.mean(fps_arr))
+    fps_std = float(np.std(fps_arr, ddof=1)) if fps_arr.size > 1 else 0.0
+    gpu_memory_mb = float(np.max(peak_memories))
 
     result = {
         "parameters": params_fused,
@@ -78,7 +98,10 @@ def benchmark(run: Path, iterations: int = 100, warmup: int = 15) -> dict[str, A
         "gflops_640_pre_fuse": gflops_640_train,
         "gpu_memory_mb": round(gpu_memory_mb, 2),
         "latency_ms": round(latency_ms, 3),
-        "fps": round(1000.0 / max(latency_ms, 1e-6), 2),
+        "latency_std_ms": round(latency_std_ms, 3),
+        "fps": round(fps_mean, 2),
+        "fps_std": round(fps_std, 2),
+        "sessions": sessions,
         "batch": 1,
         "imgsz": size,
         "half": use_half,

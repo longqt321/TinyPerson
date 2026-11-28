@@ -10,7 +10,6 @@ from __future__ import annotations
 import hashlib
 import json
 import math
-import statistics
 from collections import Counter
 from datetime import UTC, datetime
 from pathlib import Path
@@ -466,12 +465,14 @@ def audit_dataset(
         split_reports[split] = split_report
         per_image.extend(split_image_records)
 
-        if resize_factors and statistics.median(resize_factors) < 0.5:
-            warnings.append(
-                f"Split '{split}' median square-letterbox scale is "
-                f"{statistics.median(resize_factors):.3f}; most images lose more than half "
-                "their linear resolution at this imgsz."
-            )
+        if resize_factors:
+            median_resize = float(np.median(resize_factors))
+            if median_resize < 0.5:
+                warnings.append(
+                    f"Split '{split}' median square-letterbox scale is "
+                    f"{median_resize:.3f}; most images lose more than half "
+                    "their linear resolution at this imgsz."
+                )
         if scale_below_4 is not None and scale_below_4 >= 0.2:
             warnings.append(
                 f"Split '{split}' has {scale_below_4:.1%} of parsed objects with "

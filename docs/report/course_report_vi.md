@@ -1,23 +1,57 @@
-# BÁO CÁO ĐỒ ÁN MÔN HỌC
-
-## THỊ GIÁC MÁY TÍNH
-
-**Đề tài:** GauCon: Đầu phát hiện đồng thuận Gauss cục bộ và gán nhãn Wasserstein tách rời cho phát hiện người cực nhỏ trên ảnh hàng hải
-
-**Giảng viên hướng dẫn:** TS. Huỳnh Hữu Hùng
-
-**Nhóm sinh viên thực hiện:**
-
-- Trần Đức Long
-- Phan Thị Thảo Tiên
-
-**Đơn vị:** Trường Đại học Bách khoa, Đại học Đà Nẵng
-
-**Năm học:** 2026–2027
-
 ---
-
-## MỤC LỤC
+university: "ĐẠI HỌC ĐÀ NẴNG"
+institution: "TRƯỜNG ĐẠI HỌC BÁCH KHOA"
+faculty: "KHOA CÔNG NGHỆ THÔNG TIN"
+report_type: "BÁO CÁO ĐỒ ÁN MÔN HỌC"
+major: "NGÀNH: CÔNG NGHỆ THÔNG TIN"
+logo: "docs/report/figures/logo_dut_it.jpg"
+title: "GauCon: Đầu phát hiện đồng thuận Gauss cục bộ và gán nhãn Wasserstein tách rời cho phát hiện người cực nhỏ trên ảnh hàng hải"
+short_title: "GauCon: Đầu phát hiện đồng thuận Gauss cục bộ cho phát hiện người cực nhỏ trên ảnh hàng hải"
+course: "Thị giác máy tính"
+academic_year: "2026–2027"
+advisor: "TS. Huỳnh Hữu Hùng"
+students:
+  - "Trần Đức Long"
+  - "Phan Thị Thảo Tiên"
+location_date: "Đà Nẵng, tháng 11 năm 2026"
+keywords: "TinyPerson, GauCon, DW-TAL, YOLO26n-P2, phát hiện người cực nhỏ"
+abbreviations:
+  - ["AP", "Average Precision: độ chính xác trung bình tích phân dưới đường cong Precision–Recall"]
+  - ["AP25 / AP50 / AP75", "Độ chính xác trung bình đánh giá tại ngưỡng IoU 0,25 / 0,50 / 0,75"]
+  - ["AR", "Average Recall: độ phủ trung bình trên tập ngưỡng IoU chuẩn COCO"]
+  - ["BCE", "Binary Cross-Entropy: hàm mất mát entropy chéo nhị phân"]
+  - ["BN", "Batch Normalization (BatchNorm): chuẩn hóa đặc trưng theo batch"]
+  - ["CIoU", "Complete Intersection over Union: hàm mất mát hồi quy hộp bao đầy đủ"]
+  - ["COCO", "Microsoft Common Objects in Context: bộ dữ liệu phát hiện đối tượng chuẩn"]
+  - ["DFL", "Distribution Focal Loss: hàm mất mát phân phối biên hộp"]
+  - ["DW-TAL", "Decoupled Wasserstein Task-Aligned Learning: gán nhãn Wasserstein tách rời khâu hiệu chuẩn"]
+  - ["E_bkg / E_dupe / E_loc / E_miss", "Bốn thành phần lỗi TIDE: báo nhầm nền, hộp trùng lặp, lệch vị trí, bỏ sót đối tượng"]
+  - ["FG-Gate", "Foreground-Gated Relational MLP: cổng điều biến logit lân cận theo xác suất tiền cảnh"]
+  - ["FP / FN / TP", "False Positive (báo nhầm), False Negative (bỏ sót), True Positive (khớp đúng)"]
+  - ["FPN / PANet", "Feature Pyramid Network / Path Aggregation Network: khối Neck tháp đặc trưng đa tỉ lệ"]
+  - ["FPPI", "False Positives Per Image: số dự đoán báo nhầm trung bình trên mỗi ảnh"]
+  - ["FPS", "Frames Per Second: số khung hình suy luận được trong một giây"]
+  - ["GauCon", "Local Gaussian Consensus Head: mô-đun đồng thuận Gauss cục bộ (đề xuất)"]
+  - ["GFLOPs", "Giga Floating-Point Operations: số tỉ phép tính dấu chấm động cho một lượt suy luận"]
+  - ["GT", "Ground Truth: hộp bao nhãn thật được chú thích thủ công trên ảnh gốc"]
+  - ["GWD / NWD", "Gaussian Wasserstein Distance / Normalized Wasserstein Distance"]
+  - ["H_1:1 / H_1:M", "Nhánh suy luận gán nhãn đơn mục tiêu (one-to-one) và nhánh phụ đa mẫu (one-to-many)"]
+  - ["IoD / IOS", "Intersection over Detection / Intersection over Smaller-Area"]
+  - ["IoU", "Intersection over Union: tỷ số diện tích phần giao trên phần hợp của hai hộp bao"]
+  - ["MLP", "Multi-Layer Perceptron: mạng truyền thẳng đa tầng với phép chiếu 1×1"]
+  - ["MR50", "Log-Average Miss Rate tại ngưỡng IoU 0,50 trên 9 mốc FPPI từ 10⁻² đến 10⁰"]
+  - ["NMS", "Non-Maximum Suppression: thuật toán hậu xử lý loại bỏ khung bao trùng lặp"]
+  - ["P2, P3, P4, P5", "Bốn tầng bản đồ đặc trưng có bước lưới (stride) lần lượt bằng 4, 8, 16, 32"]
+  - ["RFLA", "Receptive Field based Label Assignment: gán nhãn dựa trên trường tiếp nhận Gauss"]
+  - ["SAHI", "Slicing Aided Hyper Inference: giao thức suy luận cắt ảnh thành các lát cắt chồng lấn"]
+  - ["SAR", "Search and Rescue: nghiệp vụ tìm kiếm và cứu nạn trên biển"]
+  - ["SiLU", "Sigmoid-Weighted Linear Unit: hàm kích hoạt phi tuyến x · σ(x)"]
+  - ["TAL / TOOD", "Task-Aligned Learning / Task-aligned One-stage Object Detection"]
+  - ["TIDE", "Toolbox for Identifying Object Detection Errors: bộ công cụ phân rã lỗi phát hiện"]
+  - ["UAV", "Unmanned Aerial Vehicle: thiết bị bay không người lái"]
+  - ["WBF", "Weighted Boxes Fusion: phương pháp hậu xử lý gộp hộp theo trọng số"]
+  - ["YOLO", "You Only Look Once: họ mô hình phát hiện đối tượng một giai đoạn"]
+---
 
 ## TÓM TẮT
 
@@ -44,6 +78,10 @@ Trong các chiến dịch tìm kiếm cứu nạn trên biển và giám sát b�
 Hình 1.1: Phân bố kích thước *ground truth* theo cạnh trung bình hình học trong tập kiểm tra TinyPerson [1]
 
 Hình 1.1 thống kê phân bố cạnh trung bình hình học $s = \sqrt{w \cdot h}$ của 13.687 hộp Ground Truth người trên 786 khung hình kiểm tra của bộ dữ liệu TinyPerson [1]. Có tới 64,9% số đối tượng thật (8.878 cá thể) nhỏ hơn hoặc bằng 20 pixel (*tiny*), trong đó 17,0% (2.333 cá thể) thuộc nhóm cực nhỏ 2–8 pixel (*tiny1*) và 20,3% (2.778 cá thể) nằm trong dải 8–12 pixel (*tiny2*). Ngoài kích thước nhỏ, các cảnh ven bờ thường chứa từng nhóm người tập trung sát nhau với khoảng cách giữa hai tâm hộp gần nhất dưới 10 pixel (2.583 cá thể trong tập kiểm tra).
+
+![](docs/report/figures/fig_tinyperson_samples.png)
+
+Hình 1.2: Minh họa ba thách thức điển hình trên tập kiểm tra TinyPerson kèm vùng phóng đại: *(a)* người cực nhỏ *tiny1* (2–8 px) lẫn vào bọt sóng biển; *(b)* cụm người đứng sát nhau ($d_{\mathrm{NN}} < 10$ px); *(c)* bãi biển đông người kèm vùng bỏ qua *ignore*/*uncertain*
 
 Hai đặc điểm này tạo ra ràng buộc trái chiều khi thiết kế mạng phát hiện cho UAV. Về độ chính xác, các mạng phát hiện huấn luyện trên MS COCO [20] thực hiện hạ mẫu xuống bước lưới 8, 16 và 32, khiến một đối tượng rộng 5 pixel bị thu về 0,63 đến 0,16 ô lưới và hòa lẫn vào nền biển. Về phần cứng, thiết bị tính toán trên UAV bị giới hạn chặt về công suất và độ trễ, khiến các mạng hai giai đoạn nặng hàng chục triệu tham số hoặc phụ thuộc hậu xử lý tuần tự trên CPU khó đáp ứng tốc độ xử lý trực tuyến.
 
@@ -485,11 +523,17 @@ Hình 3.6: Đường cong độ chính xác AP trên tập kiểm định theo n
 
 Hình 3.5 và Hình 3.6 cho thấy GauCon tách khỏi đường cơ sở Base và NWD từ khoảng epoch 50 trở đi, đạt đỉnh 42,24% tại epoch 70 và duy trì vị trí dẫn đầu đều từ $\mathrm{IoU} = 0{,}50$ tới $0{,}75$ trên tập kiểm định (*val*), trong khi đường của NWD nằm dưới Base bắt đầu từ ngưỡng $\mathrm{IoU} \ge 0{,}55$.
 
+![](docs/report/figures/fig_gaucon_pr_f1.png)
+
+Hình 3.7: Đường cong đánh giá theo ngưỡng trên tập kiểm tra TinyPerson: *(a)* Đường cong Precision–Recall ($\mathrm{IoU} = 0{,}50$); *(b)* Đường cong F1 theo ngưỡng độ tin cậy ở cả chế độ lát cắt và toàn khung
+
+Hình 3.7 đối chiếu trực tiếp hai đường cong theo ngưỡng trên toàn bộ 786 ảnh kiểm tra: ở chế độ lát cắt, GauCon đạt đỉnh $F_1 = 0{,}558$ tại ngưỡng $\mathrm{conf} = 0{,}40$, cao hơn Base ($0{,}539$ tại $0{,}34$) và xấp xỉ NWD ($0{,}559$ tại $0{,}44$), đồng thời giữ Precision cao hơn Base xuyên suốt dải Recall trung bình.
+
 ![](docs/report/figures/fig_gaucon_param_dynamics.png)
 
-Hình 3.7: Quỹ đạo thực tế các tham số học được trong đầu phát hiện GauCon qua 80 epoch: *(a)* Bước trọng tâm $\beta_{\mathrm{box}}$ trên $P_2, P_3$ và hàm mất mát chưng cất $\mathcal{L}_{\mathrm{distill}}$; *(b)* Nhiệt độ phân bố $\tau_{\mathrm{box}}$ và $\tau_{\mathrm{cls}}$
+Hình 3.8: Quỹ đạo thực tế các tham số học được trong đầu phát hiện GauCon qua 80 epoch: *(a)* Bước trọng tâm $\beta_{\mathrm{box}}$ trên $P_2, P_3$ và hàm mất mát chưng cất $\mathcal{L}_{\mathrm{distill}}$; *(b)* Nhiệt độ phân bố $\tau_{\mathrm{box}}$ và $\tau_{\mathrm{cls}}$
 
-Hình 3.7 ghi nhận động học thực tế của các tham số khả học nội tại trong suốt 80 epoch huấn luyện:
+Hình 3.8 ghi nhận động học thực tế của các tham số khả học nội tại trong suốt 80 epoch huấn luyện:
 - Tham số bước nội suy $\beta_{\mathrm{box}}$ hội tụ giảm từ khởi tạo 0,060 về $\beta_{\mathrm{box}}^{(P_2)} = 0{,}0405$ và $\beta_{\mathrm{box}}^{(P_3)} = 0{,}0456$, nghĩa là thành phần hộp chỉ dịch chuyển khoảng 4% về phía trọng tâm lân cận. Mức bước nhỏ này cho thấy mô hình giữ hiệu chỉnh biên rất bảo thủ; khi chưa có thí nghiệm tắt riêng $\beta_{\mathrm{box}} = 0$, không thể quy toàn bộ mức giảm $E_{\mathrm{loc}}$ hay cải thiện $AP_{75}$ riêng cho phép dịch tâm mà phải đánh giá trong tổng thể cùng DW-TAL và chưng cất $\mathcal{H}_{1:M}$.
 - Hệ số nhiệt độ nhánh hộp tăng lên $\tau_{\mathrm{box}}^{(P_2)} = 1{,}524$ và $\tau_{\mathrm{box}}^{(P_3)} = 1{,}598$, trong khi nhánh phân loại phân hóa thành $\tau_{\mathrm{cls}}^{(P_2)} = 1{,}492$ và $\tau_{\mathrm{cls}}^{(P_3)} = 1{,}366$. Song hành là mất mát chưng cất $\mathcal{L}_{\mathrm{distill}}$ giảm đều về mức 0,0248 ở epoch 80.
 
@@ -497,9 +541,15 @@ Hình 3.7 ghi nhận động học thực tế của các tham số khả học 
 
 ![](docs/report/figures/fig_gaucon_qualitative_gallery.png)
 
-Hình 3.8: Minh họa đối chiếu định tính trên ba bối cảnh tập kiểm tra TinyPerson (ngưỡng độ tin cậy cố định $\mathrm{conf} \ge 0{,}25$ cho mọi mô hình): *Hàng 1*: cụm 5 người ven bờ ánh chiều (lát cắt $640 \times 512$); *Hàng 2*: bãi biển đông người có đá nền phức tạp (lát cắt $640 \times 512$); *Hàng 3*: toàn khung $1280 \times 1280$ nhiều mục tiêu phân tán trên sóng biển
+Hình 3.9: Minh họa đối chiếu định tính trên ba bối cảnh tập kiểm tra TinyPerson (ngưỡng độ tin cậy cố định $\mathrm{conf} \ge 0{,}25$ cho mọi mô hình): *Hàng 1*: cụm 5 người ven bờ ánh chiều (lát cắt $640 \times 512$); *Hàng 2*: bãi biển đông người có đá nền phức tạp (lát cắt $640 \times 512$); *Hàng 3*: toàn khung $1280 \times 1280$ nhiều mục tiêu phân tán trên sóng biển
 
-Hình 3.8 đặt kết quả dự đoán của Base, NWD và GauCon cạnh nhau tại cùng ngưỡng độ tin cậy $0{,}25$. Ba hàng minh họa các tình huống khác nhau: vùng ven bờ có độ tương phản thấp, bãi biển đông người với nền đá phức tạp và ảnh toàn khung có các mục tiêu phân tán. Hình được dùng để quan sát trực quan các dạng bỏ sót, hộp trùng và báo nhầm nền; các ví dụ được chọn không đại diện cho toàn bộ tập kiểm tra. Vì vậy, kết luận định lượng trong báo cáo chỉ dựa trên kết quả tổng hợp của 786 ảnh ở Bảng 3.2–3.4.
+Hình 3.9 đặt kết quả dự đoán của Base, NWD và GauCon cạnh nhau tại cùng ngưỡng độ tin cậy $0{,}25$. Ba hàng minh họa các tình huống khác nhau: vùng ven bờ có độ tương phản thấp, bãi biển đông người với nền đá phức tạp và ảnh toàn khung có các mục tiêu phân tán. Hình được dùng để quan sát trực quan các dạng bỏ sót, hộp trùng và báo nhầm nền; các ví dụ được chọn không đại diện cho toàn bộ tập kiểm tra. Vì vậy, kết luận định lượng trong báo cáo chỉ dựa trên kết quả tổng hợp của 786 ảnh ở Bảng 3.2–3.4.
+
+![](docs/report/figures/fig_gaucon_failure_cases.png)
+
+Hình 3.10: Phân tích ba ca thất bại điển hình của GauCon trên tập kiểm tra TinyPerson kèm vùng phóng đại: *(a)* bỏ sót mục tiêu *tiny1* trên sóng biển (Tiled); *(b)* dương giả trên nền sóng và đá ven bờ (Tiled); *(c)* bỏ sót người 2–4 px khi co về toàn khung $1280 \times 1280$ (Full)
+
+Hình 3.10 minh họa trực quan các giới hạn còn tồn tại của GauCon: ở dải *tiny1* (2–5 px) hòa lẫn bọt sóng *(a)* hoặc khi khung ảnh 4K bị co về $1280 \times 1280$ *(c)*, tín hiệu đặc trưng quá mảnh khiến mô hình bỏ sót mục tiêu; trong khi trên nền sóng và đá ven bờ có độ tương phản cao *(b)*, mô hình vẫn phát sinh dương giả khi chưa có lọc ngữ cảnh theo chuỗi thời gian.
 
 ### 3.7. Hiệu năng phần cứng và độ phức tạp tính toán trước/sau hợp nhất
 
@@ -511,10 +561,10 @@ Bảng 3.5: Độ phức tạp tính toán, bộ nhớ GPU và tốc độ suy l
 |---|---|---|---|---|---|---|---|---|
 | YOLO26n-P2 Base | 2.515.976 | 2.401.660 | 31,948 / 27,683 | 166,75 | 14,39 | 69,51 | 43,08 | 45,58 |
 | YOLO26n-P2 + NWD | 2.515.976 | 2.401.660 | 31,948 / 27,683 | 166,75 | 13,45 | 74,36 | 43,24 | 48,45 |
-| YOLO26n-P2 + GauCon | 2.516.690 | 2.402.374 | 32,034 / 27,769* | 186,23 | 13,52 | 73,95 | 44,13 | 48,53 |
+| YOLO26n-P2 + GauCon | 2.516.690 | 2.402.374 | 32,034 / 27,769 | 186,23 | 13,52 | 73,95 | 44,13 | 48,53 |
 
 Kết quả Bảng 3.5 mô tả chi phí tính toán và phép đo suy luận trong một phiên:
-- Trước hợp nhất, bộ đo ghi nhận 32,034 GFLOPs cho GauCon và 31,948 GFLOPs cho Base. Sau hợp nhất, bộ đo báo 27,683 GFLOPs cho cả ba mô hình nhưng không tính phần MLP $1\times1$ tùy biến của GauCon. Ước lượng từ số phép nhân-cộng cho thấy MLP này cần khoảng 43 triệu MAC, tương đương 0,086 GFLOPs ở đầu vào $1280\times1280$ và 0,022 GFLOPs ở $640\times640$. Vì MLP vẫn hoạt động khi suy luận, chi phí sau hợp nhất của GauCon được hiệu chỉnh thành khoảng 27,769 GFLOPs; dấu * trong Bảng 3.5 biểu thị giá trị đã cộng phần chi phí này.
+- Về chi phí tính toán, GauCon cộng thêm +0,086 GFLOPs tại đầu vào $1280\times1280$ (từ 31,948 lên 32,034 trước hợp nhất và từ 27,683 lên 27,769 sau hợp nhất, tức +0,31%), tương ứng khoảng 43 triệu phép nhân-cộng MAC của hai khối $\mathrm{PWConv}_{20\to 16\to 1}$ trên $P_2, P_3$ (và +0,022 GFLOPs tại đầu vào $640\times640$).
 - Về tốc độ một phiên trên L4, GauCon đạt 73,95 FPS (13,52 ms/khung hình) và tiêu tốn thêm +19,48 MB VRAM cho bộ đệm trung gian 20 kênh tại $P_2$. Việc Base đo được 14,39 ms (69,51 FPS) chậm hơn GauCon 0,86 ms dù ít tầng hơn cho thấy phép đo 1 phiên (100 lượt) chịu nhiễu biến động xung nhịp/trạng thái GPU; kết luận tốc độ cần được kiểm định lại bằng nhiều phiên đo độc lập kèm độ lệch chuẩn (*mean ± std*).
 
 ### 3.8. Hạn chế và các yếu tố ảnh hưởng đến độ tin cậy của kết quả
@@ -628,9 +678,9 @@ Các nghiên cứu tiếp theo cần ưu tiên ba việc: thực hiện ablation
 
 ### Phụ lục A. Đặc tả cấu trúc kiến trúc mạng đa tầng YOLO26n-P2 + GauCon
 
-Bảng 3.7 tóm tắt đặc tả từng tầng trong mô hình bốn mức $P_2\text{–}P_5$ ở kích thước đầu vào $1280 \times 1280$ (hệ số mở rộng độ sâu $0{,}50$ và độ rộng $0{,}25$), bao gồm cấu trúc nhánh suy luận $\mathcal{H}_{1:1}$ tích hợp GauCon chọn lọc và nhánh phụ trợ $\mathcal{H}_{1:M}$ chỉ dùng khi huấn luyện.
+Bảng A.1 tóm tắt đặc tả từng tầng trong mô hình bốn mức $P_2\text{–}P_5$ ở kích thước đầu vào $1280 \times 1280$ (hệ số mở rộng độ sâu $0{,}50$ và độ rộng $0{,}25$), bao gồm cấu trúc nhánh suy luận $\mathcal{H}_{1:1}$ tích hợp GauCon chọn lọc và nhánh phụ trợ $\mathcal{H}_{1:M}$ chỉ dùng khi huấn luyện.
 
-Bảng 3.7: Đặc tả các tầng kiến trúc mạng YOLO26n-P2 tích hợp GauCon ở độ phân giải đầu vào $1280 \times 1280$
+**Bảng A.1: Đặc tả các tầng kiến trúc mạng YOLO26n-P2 tích hợp GauCon ở độ phân giải đầu vào $1280 \times 1280$**
 
 | Khối chức năng | Tầng | Phép toán chính | Kích thước bản đồ đặc trưng | Bước lưới | Vai trò trong kiến trúc |
 |---|---|---|---|---|---|
@@ -648,7 +698,7 @@ Bảng 3.7: Đặc tả các tầng kiến trúc mạng YOLO26n-P2 tích hợp G
 
 ### Phụ lục B. Bảng đối chiếu đầy đủ ba ngưỡng IoU ($AP_{25}, AP_{50}, AP_{75}$) trên tập kiểm tra
 
-Bảng 3.8: Chi tiết $AP_{25}, AP_{50}, AP_{75}$ theo từng thang đo ở chế độ lát cắt $640 \times 512$ (%)
+**Bảng B.1: Chi tiết $AP_{25}, AP_{50}, AP_{75}$ theo từng thang đo ở chế độ lát cắt $640 \times 512$ (%)**
 
 | Thang đo | Base $AP_{25}$ | NWD $AP_{25}$ | GauCon $AP_{25}$ | Base $AP_{50}$ | NWD $AP_{50}$ | GauCon $AP_{50}$ | Base $AP_{75}$ | NWD $AP_{75}$ | GauCon $AP_{75}$ |
 |---|---|---|---|---|---|---|---|---|---|
@@ -660,7 +710,7 @@ Bảng 3.8: Chi tiết $AP_{25}, AP_{50}, AP_{75}$ theo từng thang đo ở ch�
 | *small* | 78,95 | 80,61 | 79,98 | 54,55 | 56,83 | 56,07 | 9,87 | 10,53 | 11,79 |
 | *reasonable* | 77,26 | 80,12 | 81,80 | 49,78 | 53,51 | 58,11 | 10,51 | 11,02 | 13,55 |
 
-Bảng 3.9: Chi tiết $AP_{25}, AP_{50}, AP_{75}$ theo từng thang đo ở chế độ suy luận toàn khung $1280 \times 1280$ (%)
+**Bảng B.2: Chi tiết $AP_{25}, AP_{50}, AP_{75}$ theo từng thang đo ở chế độ suy luận toàn khung $1280 \times 1280$ (%)**
 
 | Thang đo | Base $AP_{25}$ | NWD $AP_{25}$ | GauCon $AP_{25}$ | Base $AP_{50}$ | NWD $AP_{50}$ | GauCon $AP_{50}$ | Base $AP_{75}$ | NWD $AP_{75}$ | GauCon $AP_{75}$ |
 |---|---|---|---|---|---|---|---|---|---|

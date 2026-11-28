@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import csv
 import json
-import statistics
 from pathlib import Path
 
+import numpy as np
 import yaml
 
 REPORT_METRICS = (
@@ -103,7 +103,8 @@ def primary_runs(rows: list[dict]) -> list[dict]:
 
 
 def _mean_std(values: list[float]) -> tuple[float, float | None]:
-    return statistics.fmean(values), (statistics.stdev(values) if len(values) > 1 else None)
+    arr = np.asarray(values, dtype=np.float64)
+    return float(np.mean(arr)), (float(np.std(arr, ddof=1)) if arr.size > 1 else None)
 
 
 def summarize(rows: list[dict]) -> list[dict]:

@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any
 
 import torch
+from tenacity import Retrying, stop_after_attempt, wait_exponential
 
 DEFAULT_HF_DATASET_REPO = "longqt321/tinydet-benchmarks"
 DEFAULT_HF_ARCHIVE_NAME = "tinyperson-yolo-v2.tar.zst"
@@ -421,6 +422,113 @@ def default_hf_runs_repo(username: str | None) -> str | None:
     return None
 
 
+def ensure_hf_write_access(repo_id: str, token: str | None) -> None:
+    """Fail-fast check at campaign start proving HF_TOKEN can create/write to ``repo_id``."""
+    from huggingface_hub import HfApi
+
+    api = HfApi(token=token)
+    api.create_repo(repo_id=repo_id, repo_type="model", private=True, exist_ok=True)
+    _HF_ENSURED_REPOS.add(repo_id)
+    api.upload_file(
+        path_or_fileobj=b"ok\n",
+        path_in_repo=".write_probe",
+        repo_id=repo_id,
+        repo_type="model",
+        commit_message="Verify Colab HF write access",
+    )
+
+
+def _upload_folder_with_retry(
+    api: Any,
+    *,
+    folder_path: Path,
+    path_in_repo: str,
+    repo_id: str,
+    allow_patterns: list[str] | None = None,
+    commit_message: str,
+    required_files: list[str] | None = None,
+    max_retries: int = 5,
+    base_delay_s: float = 8.0,
+) -> None:
+    total_bytes = sum(p.stat().st_size for p in folder_path.rglob("*") if p.is_file())
+    use_multi = total_bytes > 80 * 1024 * 1024
+
+    def _wait_with_retry_after(retry_state: Any) -> float:
+        base_wait = wait_exponential(multiplier=base_delay_s, min=base_delay_s, max=max(base_delay_s * 16, 120.0))(
+            retry_state
+        )
+        exc = retry_state.outcome.exception() if retry_state.outcome is not None else None
+        resp = getattr(exc, "response", None)
+        if resp is not None and getattr(resp, "status_code", None) == 429:
+            retry_after = resp.headers.get("Retry-After")
+            if retry_after and retry_after.isdigit():
+                return max(float(base_wait), float(retry_after) + 2.0)
+        return float(base_wait)
+
+    for attempt in Retrying(
+        stop=stop_after_attempt(max_retries),
+        wait=_wait_with_retry_after,
+        reraise=True,
+    ):
+        with attempt:
+            api.upload_folder(
+                folder_path=str(folder_path),
+                path_in_repo=path_in_repo,
+                repo_id=repo_id,
+                repo_type="model",
+                allow_patterns=allow_patterns,
+                commit_message=commit_message,
+                multi_commits=use_multi,
+                run_as_future=False,
+            )
+            if required_files:
+                for rel in required_files:
+                    remote_path = f"{path_in_repo.strip('/')}/{rel.lstrip('/')}" if path_in_repo else rel.lstrip("/")
+                    if not api.file_exists(repo_id=repo_id, filename=remote_path, repo_type="model"):
+                        raise RuntimeError(f"HF verification failed: missing {remote_path} after upload")
+
+
+def upload_folder_verified(
+    folder_path: Path,
+    path_in_repo: str,
+    repo_id: str,
+    token: str | None = None,
+    *,
+    required_files: list[str] | None = None,
+    commit_message: str | None = None,
+) -> None:
+    """Upload a local folder to HF Hub with exponential-backoff retry and remote verification."""
+    from huggingface_hub import HfApi
+
+    api = HfApi(token=token)
+    if repo_id not in _HF_ENSURED_REPOS:
+        api.create_repo(repo_id=repo_id, repo_type="model", private=True, exist_ok=True)
+        _HF_ENSURED_REPOS.add(repo_id)
+    _upload_folder_with_retry(
+        api,
+        folder_path=folder_path,
+        path_in_repo=path_in_repo,
+        repo_id=repo_id,
+        commit_message=commit_message or f"Upload {path_in_repo}",
+        required_files=required_files,
+    )
+
+
+def cleanup_local_disk_after_verified_run(run_dir: Path, *, min_free_gb: float = 15.0) -> None:
+    """Remove transient staging and reclaim heavy last.pt when disk headroom is low."""
+    staging = run_dir / "_hf_staging"
+    if staging.is_dir():
+        shutil.rmtree(staging, ignore_errors=True)
+    if (run_dir / "training" / "completed.flag").is_file() and (
+        run_dir / "metrics" / "eval_complete.flag"
+    ).is_file():
+        free_gb = shutil.disk_usage(run_dir).free / (2**30)
+        last_pt = run_dir / "training" / "weights" / "last.pt"
+        if free_gb < min_free_gb and last_pt.is_file():
+            last_pt.unlink(missing_ok=True)
+            print(f"[disk-guard] Free space {free_gb:.1f} GB < {min_free_gb} GB; removed verified {last_pt}", flush=True)
+
+
 def sync_run_to_hf(
     run_dir: Path,
     repo_id: str,
@@ -430,6 +538,7 @@ def sync_run_to_hf(
     epoch_counter: list[int] | None = None,
     force: bool = False,
     run_as_background: bool = True,
+    raise_on_error: bool = False,
 ) -> None:
     """Snapshot artifacts to ``_hf_staging`` and upload single-flight to Hugging Face Hub."""
     if not force and epoch_counter is not None:
@@ -438,6 +547,7 @@ def sync_run_to_hf(
             return
     if not run_dir.is_dir():
         return
+    staging_dir = run_dir / "_hf_staging"
     try:
         from huggingface_hub import HfApi
 
@@ -447,7 +557,6 @@ def sync_run_to_hf(
             with suppress(Exception):
                 prev.result(timeout=180)
 
-        staging_dir = run_dir / "_hf_staging"
         if staging_dir.is_dir():
             shutil.rmtree(staging_dir, ignore_errors=True)
         _snapshot_run_artifacts(run_dir, staging_dir)
@@ -474,22 +583,30 @@ def sync_run_to_hf(
             if isinstance(fut, Future):
                 _HF_INFLIGHT_FUTURES[path_in_repo] = fut
         else:
+            required = [
+                rel
+                for rel in ("training/completed.flag", "metrics/eval_complete.flag", "training/weights/best.pt")
+                if (staging_dir / rel).is_file()
+            ]
             print(
-                f"[hf-sync] Uploading final backup: {path_in_repo} -> hf://{repo_id}...",
+                f"[hf-sync] Uploading verified final backup: {path_in_repo} -> hf://{repo_id}...",
                 flush=True,
             )
-            api.upload_folder(
-                folder_path=str(staging_dir),
+            _upload_folder_with_retry(
+                api,
+                folder_path=staging_dir,
                 path_in_repo=path_in_repo,
                 repo_id=repo_id,
-                repo_type="model",
                 allow_patterns=RUN_SYNC_ALLOW_PATTERNS,
                 commit_message=f"Sync {path_in_repo}",
-                run_as_future=False,
+                required_files=required or None,
             )
-            print(f"[hf-sync] Backup complete: {path_in_repo}", flush=True)
-    except Exception as exc:  # noqa: BLE001 - HF Hub hiccup must not abort training
+            shutil.rmtree(staging_dir, ignore_errors=True)
+            print(f"[hf-sync] Verified backup complete: {path_in_repo}", flush=True)
+    except Exception as exc:
         print(f"[hf-sync] Warning: HF backup failed: {exc}", flush=True)
+        if raise_on_error:
+            raise
 
 
 def restore_run_from_hf(
