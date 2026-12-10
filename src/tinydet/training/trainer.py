@@ -383,16 +383,22 @@ def train(
             if resume:
                 try:
                     ckpt = torch.load(last_pt, map_location="cpu", weights_only=False)
-                    ckpt_epoch = int(ckpt.get("epoch", 0))
-                    target_epochs = int(config.epochs)
-                    if ckpt_epoch == -1 or (ckpt_epoch + 1) >= target_epochs:
-                        already_finished_epochs = True
-                except Exception:
+                    raw_epoch = ckpt.get("epoch")
+                    target_epochs = int(config.train["epochs"])
+                    if raw_epoch is not None:
+                        ckpt_epoch = int(raw_epoch)
+                        if ckpt_epoch == -1 or (ckpt_epoch + 1) >= target_epochs:
+                            already_finished_epochs = True
+                except (OSError, RuntimeError, EOFError, ValueError, TypeError, AttributeError, KeyError) as exc:
+                    print(
+                        f"[warn] Could not inspect {last_pt} for finished-epoch check: {exc}",
+                        flush=True,
+                    )
                     already_finished_epochs = False
 
             if already_finished_epochs:
                 print(
-                    f"Checkpoint {last_pt} already finished all {config.epochs} epochs; skipping training resume.",
+                    f"Checkpoint {last_pt} already finished all {config.train['epochs']} epochs; skipping training resume.",
                     flush=True,
                 )
                 model = build_model({"config": config.model["config"], "pretrained": str(last_pt)})
