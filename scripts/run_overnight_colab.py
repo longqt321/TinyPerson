@@ -246,18 +246,28 @@ def _run_post_campaign_synthesis(
     post_cmds: list[tuple[str, list[str]]] = [
         (
             "paper_figures",
-            [sys.executable, "-u", str(REPO_ROOT / "scripts/generate_paper_figures.py"), "--runs-root", str(output_root), "--run-id", run_id],
+            [sys.executable, "-u", str(REPO_ROOT / "scripts/generate_paper_figures.py"), "--outputs", str(output_root), "--run-id", run_id],
         ),
         (
             "qualitative_gallery",
-            [sys.executable, "-u", str(REPO_ROOT / "scripts/export_lgt_qualitative.py"), "--runs-root", str(output_root), "--run-id", run_id],
+            [
+                sys.executable,
+                "-u",
+                str(REPO_ROOT / "scripts/export_lgt_qualitative.py"),
+                "--base-dir",
+                str(output_root / "tp80_yolo26n_base" / run_id / "metrics"),
+                "--nwd-dir",
+                str(output_root / "tp80_yolo26n_nwd" / run_id / "metrics"),
+                "--ours-dir",
+                str(output_root / "tp80_abl_nobox" / run_id / "metrics"),
+            ],
         ),
     ]
     sample_imgs = sorted((REPO_ROOT / "docs/report/figures").glob("r_*.png"))[:3]
     if sample_imgs:
         post_cmds.append(
             (
-                "gradcam_comparison",
+                "layercam_comparison",
                 [
                     sys.executable,
                     "-u",

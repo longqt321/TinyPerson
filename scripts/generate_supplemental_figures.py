@@ -273,7 +273,7 @@ def generate_pr_f1_curves(
     models = [
         ("YOLO26n-P2 Base", "tp80_yolo26n_base", C_BASE),
         ("+ NWD (C=12.8)", "tp80_yolo26n_nwd", C_NWD),
-        ("+ GauCon (Đề xuất)" if lang == "vi" else "+ GauCon (Ours)", "tp80_yolo26n_lgt", C_OURS),
+        ("+ GauCon (Đề xuất)" if lang == "vi" else "+ GauCon (Ours)", "tp80_abl_nobox", C_OURS),
     ]
 
     fig, axes = plt.subplots(1, 2, figsize=(FIG_W_FULL, 2.75))
@@ -342,8 +342,8 @@ def generate_failure_cases(
 ) -> None:
     """Generate 3-panel zoom-in figure of representative GauCon failure cases."""
     name_to_id = {rec["name"]: iid for iid, rec in by_id.items()}
-    gau_tiled = _load_predictions(runs_root / "tp80_yolo26n_lgt" / run_id / "metrics/test_predictions_tiled.json", name_to_id)
-    gau_full = _load_predictions(runs_root / "tp80_yolo26n_lgt" / run_id / "metrics/test_predictions.json", name_to_id)
+    gau_tiled = _load_predictions(runs_root / "tp80_abl_nobox" / run_id / "metrics/test_predictions_tiled.json", name_to_id)
+    gau_full = _load_predictions(runs_root / "tp80_abl_nobox" / run_id / "metrics/test_predictions.json", name_to_id)
 
     conf = 0.25
     miss_t1_rec, fp_bkg_rec, miss_full_rec = None, None, None

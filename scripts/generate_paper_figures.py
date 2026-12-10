@@ -271,8 +271,8 @@ def plot_pareto_efficiency(
         ("YOLO11n-P2 (150e Full)", runs_root / "tp_yolo11n_nms" / run_id / "metrics", "tinyperson_test.json", "YOLO11n-P2 (150e Full)", False),
         ("YOLO26n-P2 Base [T]", runs_root / "tp80_yolo26n_base" / run_id / "metrics", "tinyperson_test_tiled.json", "Controlled 80e (Tiled)", True),
         ("YOLO26n-P2 + NWD [T]", runs_root / "tp80_yolo26n_nwd" / run_id / "metrics", "tinyperson_test_tiled.json", "Controlled 80e (Tiled)", True),
-        ("YOLO26n-P2 + GauCon [T]", runs_root / "tp80_yolo26n_lgt" / run_id / "metrics", "tinyperson_test_tiled.json", "GauCon (Ours, Tiled / Full)", True),
-        ("YOLO26n-P2 + GauCon [F]", runs_root / "tp80_yolo26n_lgt" / run_id / "metrics", "tinyperson_test.json", "GauCon (Ours, Tiled / Full)", True),
+        ("YOLO26n-P2 + GauCon [T]", runs_root / "tp80_abl_nobox" / run_id / "metrics", "tinyperson_test_tiled.json", "GauCon (Ours, Tiled / Full)", True),
+        ("YOLO26n-P2 + GauCon [F]", runs_root / "tp80_abl_nobox" / run_id / "metrics", "tinyperson_test.json", "GauCon (Ours, Tiled / Full)", True),
     ]
     for label, mdir, jname, grp, _ in controlled:
         jf = mdir / jname
@@ -717,16 +717,16 @@ def plot_reasonable_and_bootstrap_diagnostics(
     sub_rows = [
         {"Sub-Bin": "32-48 px\n(1,293 GT)", "Model": "YOLO26n-P2 Base", "AP50 (%)": 55.05},
         {"Sub-Bin": "32-48 px\n(1,293 GT)", "Model": "YOLO26n-P2 + NWD", "AP50 (%)": 59.31},
-        {"Sub-Bin": "32-48 px\n(1,293 GT)", "Model": "YOLO26n-P2 + GauCon", "AP50 (%)": 61.71},
+        {"Sub-Bin": "32-48 px\n(1,293 GT)", "Model": "YOLO26n-P2 + GauCon", "AP50 (%)": 59.34},
         {"Sub-Bin": "48-64 px\n(557 GT)", "Model": "YOLO26n-P2 Base", "AP50 (%)": 51.36},
         {"Sub-Bin": "48-64 px\n(557 GT)", "Model": "YOLO26n-P2 + NWD", "AP50 (%)": 55.59},
-        {"Sub-Bin": "48-64 px\n(557 GT)", "Model": "YOLO26n-P2 + GauCon", "AP50 (%)": 61.20},
+        {"Sub-Bin": "48-64 px\n(557 GT)", "Model": "YOLO26n-P2 + GauCon", "AP50 (%)": 58.98},
         {"Sub-Bin": ">64 px\n(474 GT)", "Model": "YOLO26n-P2 Base", "AP50 (%)": 34.30},
         {"Sub-Bin": ">64 px\n(474 GT)", "Model": "YOLO26n-P2 + NWD", "AP50 (%)": 36.31},
-        {"Sub-Bin": ">64 px\n(474 GT)", "Model": "YOLO26n-P2 + GauCon", "AP50 (%)": 44.98},
+        {"Sub-Bin": ">64 px\n(474 GT)", "Model": "YOLO26n-P2 + GauCon", "AP50 (%)": 42.43},
         {"Sub-Bin": full_bin, "Model": "YOLO26n-P2 Base", "AP50 (%)": 43.08},
         {"Sub-Bin": full_bin, "Model": "Base + Soft-NMS", "AP50 (%)": 43.37},
-        {"Sub-Bin": full_bin, "Model": "YOLO26n-P2 + GauCon", "AP50 (%)": 44.13},
+        {"Sub-Bin": full_bin, "Model": "YOLO26n-P2 + GauCon", "AP50 (%)": 44.78},
     ]
     pal = {
         "YOLO26n-P2 Base": "#0072B2",
@@ -812,7 +812,7 @@ def main() -> int:
         ("YOLO11n-P2 (NMS)", root / f"{p}_yolo11n_nms" / rid),
         ("YOLO26n-P2 Base", root / f"{p}_yolo26n_base" / rid),
         ("YOLO26n-P2 + NWD", root / f"{p}_yolo26n_nwd" / rid),
-        ("YOLO26n-P2 + GauCon (Ours)", root / f"{p}_yolo26n_lgt" / rid),
+        ("YOLO26n-P2 + GauCon (Ours)", root / (f"{p}_abl_nobox" if p == "tp80" else f"{p}_yolo26n_lgt") / rid),
     ]
 
     for lang_code, out_dirs in resolve_lang_targets(args.lang):

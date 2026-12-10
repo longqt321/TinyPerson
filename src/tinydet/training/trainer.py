@@ -379,6 +379,30 @@ def train(
         else:
             last_pt = run / "training" / "weights" / "last.pt"
             resume = last_pt.is_file()
+            already_finished_epochs = False
+            if resume:
+                try:
+                    import torch
+
+                    ckpt = torch.load(last_pt, map_location="cpu", weights_only=False)
+                    ckpt_epoch = int(ckpt.get("epoch", 0))
+                    target_epochs = int(config.epochs)
+                    if ckpt_epoch == -1 or (ckpt_epoch + 1) >= target_epochs:
+                        already_finished_epochs = True
+                except Exception:
+                    already_finished_epochs = False
+
+            if already_finished_epochs:
+                print(
+                    f"Checkpoint {last_pt} already finished all {config.epochs} epochs; skipping training resume.",
+                    flush=True,
+                )
+                model = build_model({"config": config.model["config"], "pretrained": str(last_pt)})
+                atomic_write_text(run / "training" / "completed.flag", "done\n")
+                if on_epoch_end_callback is not None:
+                    on_epoch_end_callback()
+                return run
+
             if resume:
                 print(f"Resuming interrupted training from {last_pt}...", flush=True)
                 model_cfg = {"config": config.model["config"], "pretrained": str(last_pt)}

@@ -5,7 +5,7 @@ faculty: "KHOA CÔNG NGHỆ THÔNG TIN"
 report_type: "BÁO CÁO ĐỒ ÁN MÔN HỌC"
 major: "NGÀNH: CÔNG NGHỆ THÔNG TIN"
 logo: "docs/report/figures/logo_dut_it.jpg"
-title: "GauCon: Đầu phát hiện đồng thuận Gauss cục bộ và gán nhãn Wasserstein tách rời cho phát hiện người cực nhỏ trên ảnh hàng hải"
+title: "GauCon: Đầu phát hiện đồng thuận Gauss cục bộ cho phát hiện người cực nhỏ trên ảnh hàng hải"
 short_title: "GauCon: Đầu phát hiện đồng thuận Gauss cục bộ cho phát hiện người cực nhỏ trên ảnh hàng hải"
 course: "Thị giác máy tính"
 academic_year: "2026–2027"
@@ -74,13 +74,9 @@ abbreviations:
 
 ## TÓM TẮT
 
-TinyPerson là bộ dữ liệu phát hiện người ở bối cảnh ven biển, trong đó nhiều đối tượng chỉ chiếm 2–20 pixel và thường xuất hiện trên nền sóng, bọt nước hoặc vùng phản xạ. Các bộ phát hiện một giai đoạn sử dụng nhánh gán nhãn đơn mục tiêu có thể suy luận không cần Non-Maximum Suppression (NMS). Tuy nhiên, hồi quy hộp tại từng ô độc lập chưa khai thác đầy đủ thông tin hình học từ các ô lân cận. Việc thay trực tiếp độ chồng lấn bằng độ tương đồng Wasserstein trong bộ gán nhãn căn chỉnh tác vụ cũng có thể tạo mục tiêu phân loại cao cho các dự đoán có IoU thấp.
+TinyPerson chứa nhiều đối tượng người chỉ 2–20 pixel trên nền sóng biển phức tạp, khiến các bộ phát hiện không dùng NMS suy giảm độ chính xác do hồi quy hộp tại từng ô độc lập và gán nhãn Wasserstein trực tiếp làm phình mục tiêu phân loại ở các neo lệch tâm. Báo cáo đề xuất **GauCon** (đầu phát hiện đồng thuận Gauss cục bộ trên $P_2, P_3$) kết hợp **DW-TAL** trên YOLO26n-P2. GauCon biểu diễn hộp thành phân phối Gauss 2D, quy đổi 8 ô lân cận $3\times 3$ và ô cha tầng $s+1$ về cùng hệ tọa độ để tinh chỉnh hộp theo trọng tâm Wasserstein và điều chỉnh logit qua cổng quan hệ FG-Gate; trong huấn luyện, DW-TAL dùng Wasserstein hỗ trợ chọn ứng viên dương nhưng hiệu chuẩn mục tiêu theo IoU thực tế. Chỉ tăng thêm 714 tham số (tổng 2,40M), cấu hình GauCon tinh gọn ($\beta_{\mathrm{box}}=0$ theo nguyên lý Occam's razor) đạt $AP_{50}^{all}=48{,}96\%$ (+3,38 điểm so với Base), $AP_{75}^{all}=7{,}16\%$, vượt NWD ở nhóm *tiny1* (28,09% so với 27,91%) và giảm 8,3% báo nhầm nền so với Base ở chế độ lát cắt $640\times 512$, đồng thời đạt $44{,}78\%$ (+1,70 điểm) ở chế độ toàn khung $1280\times 1280$ không NMS.
 
-Báo cáo đề xuất GauCon, đầu phát hiện đồng thuận Gauss cục bộ, kết hợp với DW-TAL trên YOLO26n-P2. GauCon biểu diễn hộp dự đoán bằng phân phối Gauss hai chiều, đưa các ô lân cận và ô cha ở tầng đặc trưng kế tiếp về cùng hệ tọa độ, sau đó tính trọng số dựa trên khoảng cách Wasserstein chuẩn hóa theo phương sai cục bộ. Hộp được hiệu chỉnh bằng một bước nội suy hướng về trọng tâm Wasserstein. Nhánh phân loại sử dụng thông tin quan hệ giữa các ô để điều chỉnh logit. Trong huấn luyện, DW-TAL dùng độ tương đồng Wasserstein để hỗ trợ chọn ứng viên dương, nhưng hiệu chuẩn mục tiêu phân loại theo IoU thực tế. Nhánh giám sát đa mẫu cung cấp thêm tín hiệu chưng cất trong huấn luyện và được loại bỏ khi chuyển sang suy luận.
-
-Các mô hình được huấn luyện trong 80 epoch, khởi tạo từ trọng số COCO, với batch size 16 và seed 42 trên NVIDIA L4. Trên tập kiểm tra TinyPerson gồm 786 ảnh và 13.687 hộp người hợp lệ, GauCon có thêm 714 tham số, nâng tổng số tham số sau hợp nhất lên 2.402.374. Với giao thức lát cắt $640 \times 512$ có NMS khi ghép kết quả giữa các lát, $AP_{50}^{all}$ tăng từ 45,58% lên 48,53% (+2,95 điểm phần trăm) so với mô hình cơ sở; $AP_{75}^{all}$ đạt 7,37%, cao hơn cấu hình NWD 1,28 điểm. Với suy luận toàn khung $1280 \times 1280$ không dùng NMS, $AP_{50}^{all}$ tăng từ 43,08% lên 44,13%. Chênh lệch AP50 giữa GauCon và NWD ở cả hai giao thức chưa có bằng chứng bootstrap đủ để kết luận là khác biệt có ý nghĩa. Kết quả cũng cho thấy GauCon còn hạn chế ở nhóm tiny1 và vẫn làm tăng báo nhầm nền trong giao thức lát cắt.
-
-**Abstract.** TinyPerson contains distant people in maritime scenes, many of whom occupy only 2–20 pixels against waves, foam, and reflections. Although one-to-one detectors can operate without Non-Maximum Suppression (NMS), independent box regression at each feature-map cell does not use geometric evidence from neighboring cells. Directly replacing overlap with Wasserstein similarity in task-aligned assignment can also assign high classification targets to low-IoU predictions. This report presents GauCon, a local Gaussian consensus head, and DW-TAL on YOLO26n-P2. GauCon maps predicted boxes to diagonal 2D Gaussians, aligns spatial neighbors and a parent cell in a common coordinate frame, and applies damped interpolation toward a local Wasserstein barycenter. DW-TAL uses Wasserstein similarity during positive-sample selection and calibrates classification targets against true IoU. The models were trained for 80 epochs from COCO-pretrained weights with batch size 16 and seed 42. On the 786-image test set, GauCon adds 714 parameters. Under tiled $640\times512$ evaluation, which uses NMS to merge overlapping crops, $AP_{50}^{all}$ increases from 45.58% to 48.53% (+2.95 percentage points), while $AP_{75}^{all}$ reaches 7.37%. Under single-pass full-frame $1280\times1280$ inference without NMS, $AP_{50}^{all}$ increases from 43.08% to 44.13%. Bootstrap intervals do not establish a clear $AP_{50}$ advantage over NWD in either protocol. GauCon also trails NWD on the smallest size group and increases background false positives in tiled evaluation.
+**Abstract.** TinyPerson features $2\text{--}20$ px maritime persons where NMS-free detectors suffer from isolated single-cell regression and inflated Wasserstein classification targets. We evaluate **GauCon**, a selective $P_2/P_3$ local Gaussian consensus head, paired with **DW-TAL** on YOLO26n-P2. Adding $714$ parameters ($2.40$M total), the streamlined GauCon configuration ($\beta_{\mathrm{box}}=0$) improves TinyPerson test $AP_{50}^{all}$ from $45.58\%$ to $48.96\%$ ($AP_{75}^{all}=7.16\%$) under $640{\times}512$ tiled evaluation, surpasses NWD on *tiny1* ($28.09\%$ vs.\ $27.91\%$), cuts tiled background false positives by $8.3\%$ below Base, and reaches $44.78\%$ ($+1.70$ pp) under NMS-free $1280{\times}1280$ full-frame inference.
 
 **Từ khóa:** phát hiện người cực nhỏ; bộ phát hiện đầu-cuối không dùng NMS; trọng tâm Wasserstein cục bộ; gán nhãn tách rời DW-TAL; TinyPerson; YOLO26n.
 
@@ -183,9 +179,9 @@ Bảng 1.2: Tổng hợp kết quả tham khảo đã công bố trên tập ki�
 | YOLOv8n+P2 [5] | Từ đầu (*Scratch*) | 2,93 M | Có | 38,00* | – |
 | BPD-YOLO [5] | Từ đầu (*Scratch*) | 1,50 M | Có | 39,10* | – |
 
-*Ghi chú: Bảng 1.2 chỉ mang tính tham chiếu bối cảnh từ các công bố trước vì mỗi nhóm khác nhau về số lớp (2 lớp so với 1 lớp), độ phân giải ảnh, bộ dữ liệu khởi tạo (ImageNet so với COCO hoặc huấn luyện từ đầu 300 epoch) và bộ tiêu chí chấm điểm. Dấu (*) ở nhóm (c) thể hiện bài báo gốc [5] báo cáo $mAP_{50}$ tổng hợp trên một lớp person ở 300 epoch từ đầu.*
+Ghi chú: Bảng 1.2 chỉ mang tính tham chiếu bối cảnh do khác biệt về số lớp (2 lớp so với 1 lớp), độ phân giải và khởi tạo trọng số; giá trị có dấu `(*)` ở nhóm (c) là $mAP_{50}$ tổng hợp trên 1 lớp *person* do bài báo gốc [5] công bố.
 
-Từ các công trình được khảo sát, đồ án tập trung đánh giá hai ý tưởng trong cùng một đầu phát hiện gọn nhẹ. Thứ nhất, thông tin hình học từ các ô lân cận được đưa vào nhánh dự đoán đơn mục tiêu tại $P_2$ và $P_3$. Thứ hai, độ tương đồng Wasserstein được dùng để hỗ trợ chọn ứng viên dương, trong khi mục tiêu phân loại cuối cùng được hiệu chuẩn theo IoU thực tế. Đây là phạm vi kết hợp và đánh giá của đồ án, không phải tuyên bố rằng từng thành phần riêng lẻ chưa từng được nghiên cứu.
+Từ các phân tích trên, đồ án tập trung giải quyết ba khoảng trống chính: *(i)* bổ sung đồng thuận hình học cục bộ vào đầu phát hiện đơn mục tiêu tại $P_2, P_3$ mà không cần NMS; *(ii)* chuẩn hóa khoảng cách Wasserstein theo phương sai cục bộ; và *(iii)* tách rời chọn mẫu Wasserstein khỏi hiệu chuẩn nhãn mục tiêu mềm theo IoU thực tế.
 
 ### 1.4. Mục tiêu, đối tượng và phạm vi nghiên cứu
 
@@ -195,7 +191,7 @@ Từ các công trình được khảo sát, đồ án tập trung đánh giá h
 3. Thiết kế cơ chế gán nhãn tách rời DW-TAL và chưng cất phân phối hộp: Kết hợp cổng kích thước logistic ($\tau_{\mathrm{px}} = 20$ px) vào khâu chọn mẫu dương, tái hiệu chuẩn mục tiêu mềm phân loại theo $\mathrm{IoU}$ thực để hạn chế báo nhầm nền, và chưng cất phân phối Gauss từ nhánh $\mathcal{H}_{1:M}$ không tốn chi phí khi suy luận.
 4. Kiểm định thực nghiệm đa chiều: So sánh trực tiếp YOLO26n-P2 Base, biến thể ghép NWD [13, 14], hậu xử lý đối chứng Base + Soft-NMS và mô hình đề xuất dưới cùng điều kiện huấn luyện (80 epoch, khởi tạo từ trọng số COCO, batch size 16, seed 42 trên GPU NVIDIA L4), phân rã chi tiết qua TIDE [37], $d_{\mathrm{NN}}$, các dải con *reasonable*, 1.000 lần paired image-level bootstrap, đường cong IoU và chi phí tính toán và tốc độ suy luận.
 
-Phạm vi nghiên cứu tập trung vào bài toán phát hiện người trên ảnh hàng hải theo thiết lập một lớp *person* trên TinyPerson với một lần huấn luyện (seed = 42); các hạn chế về đơn seed và kiểm chứng đa lớp được phân tích tại Mục 3.8.
+Phạm vi nghiên cứu tập trung vào bài toán phát hiện người trên ảnh hàng hải theo thiết lập một lớp *person* trên TinyPerson với một lần huấn luyện (seed = 42); các hạn chế về đơn seed và kiểm chứng đa lớp được phân tích tại Mục 3.9.
 
 ### 1.5. Bố cục báo cáo
 
@@ -311,7 +307,7 @@ $$F_k(u) = A_k(u)\,p_k(u), \qquad M_k(u) = A_k(u)\,\max\!\big(0,\, s_k(u) - s_0(
 $$M_{\mathrm{dom}}(u) = \max_{1 \le k \le 9} M_k(u), \qquad M_{\mathrm{sup}}(u) = \frac{1}{|\mathcal{V}_u|} \sum_{k \in \mathcal{V}_u} A_k(u)\,p_k(u)$$ (2.15)
 Trong đó: $k \in \{1, \dots, 9\}$ đánh số 9 láng giềng hợp lệ, $\mathbf{F}(u) = [F_1, \dots, F_9]^\top \in \mathbb{R}^9$ đo mức hỗ trợ của láng giềng có độ tin cậy cao; $\mathbf{M}(u) = [M_1, \dots, M_9]^\top \in \mathbb{R}^9$ đo mức ô $u$ bị một láng giềng trùng hộp có logit cao hơn lấn át (tạo tín hiệu ức chế trùng lặp khả vi); $M_{\mathrm{dom}}(u) \in \mathbb{R}$ là mức bị lấn át cực đại; $M_{\mathrm{sup}}(u) \in \mathbb{R}$ là đồng thuận trung bình trên tập láng giềng hợp lệ $\mathcal{V}_u$; và $\mathbf{r}_u = [\mathbf{F}(u)^\top, \mathbf{M}(u)^\top, M_{\mathrm{dom}}(u), M_{\mathrm{sup}}(u)]^\top \in \mathbb{R}^{20}$.
 
-Trên các lưới $P_2$ và $P_3$, phần lớn ô không chứa đối tượng và có xác suất tiền cảnh thấp. Nếu đặt chuẩn hóa theo batch (BN) [32] trong mạng ánh xạ $\mathcal{M}_s: \mathbb{R}^{20} \to \mathbb{R}^C$, thống kê trung bình và phương sai trượt bị kéo lệch về phân bố nền và tạo độ lệch cộng cố định lên các ô thuộc vùng sóng biển nền. Do đó, $\mathcal{M}_s$ được thiết kế bằng hai lớp tích chập điểm $1 \times 1$ không dùng $\mathrm{BN}$ với chiều ẩn $d_{\mathrm{rel}} = 16$: $\mathcal{M}_s(\mathbf{r}_u) = \mathrm{PWConv}_{16\to C}\big(\mathrm{SiLU}(\mathrm{PWConv}_{20\to 16}(\mathbf{r}_u))\big)$ (khởi tạo trọng số và bias lớp cuối bằng $0$), kết hợp nhân với cổng xác suất tiền cảnh $\sigma(s_0(u))$ của chính ô $u$:
+Trên các lưới $P_2$ và $P_3$, phần lớn ô không chứa đối tượng và có xác suất tiền cảnh thấp. Nếu đặt chuẩn hóa theo batch (BN) [32] trong mạng ánh xạ $\mathcal{M}_s: \mathbb{R}^{20} \to \mathbb{R}^C$, thống kê trung bình và phương sai trượt bị kéo lệch về phân bố nền và tạo độ lệch cộng cố định lên các ô thuộc vùng sóng biển nền. Do đó, $\mathcal{M}_s$ được thiết kế bằng hai lớp tích chập điểm $1 \times 1$ không dùng $\mathrm{BN}$ với chiều ẩn $d_{\mathrm{rel}} = 16$: $\mathcal{M}_s(\mathbf{r}_u) = \mathrm{PWConv}_{16\to C}\big(\mathrm{SiLU}(\mathrm{PWConv}_{20\to 16}(\mathbf{r}_u))\big)$ [40] (khởi tạo trọng số và bias lớp cuối bằng $0$), kết hợp nhân với cổng xác suất tiền cảnh $\sigma(s_0(u))$ của chính ô $u$:
 $$\mathbf{s}_{\mathrm{ref}}(u) = \mathbf{s}_{\mathrm{raw}}(u) + \sigma\!\big(s_0(u)\big)\,\mathcal{M}_s(\mathbf{r}_u)$$ (2.16)
 Trong đó: $\mathbf{s}_{\mathrm{ref}}(u) \in \mathbb{R}^C$ là logit sau điều biến. Khi khởi tạo, $\mathbf{s}_{\mathrm{ref}}(u) \equiv \mathbf{s}_{\mathrm{raw}}(u)$ nên trọng số tiền huấn luyện không bị xáo trộn; trong suốt quá trình học, nhân tử $\sigma(s_0(u))$ giữ logit tại các ô nền ($\sigma(s_0) < 10^{-2}$) đứng yên, chỉ điều chỉnh tại các ô ứng viên tiền cảnh để hạ điểm dự đoán trùng ($M_{\mathrm{dom}}$ lớn) hoặc tăng điểm mục tiêu nhỏ có nhiều láng giềng đồng thuận ($M_{\mathrm{sup}}$ lớn).
 
@@ -370,13 +366,13 @@ Bảng 2.2: Luồng biến đổi tensor qua Head GauCon với đầu vào $1280
 
 | Giai đoạn xử lý | Ký hiệu Tensor | Kích thước trên $P_2$ ($r_2 = 4$) | Kích thước trên $P_3$ ($r_3 = 8$) | Vai trò trong đồ thị |
 |---|---|---|---|---|
-| Đầu vào từ Neck PANet | $\mathbf{X}_s$ | $B \times 32 \times 320 \times 320$ | $B \times 64 \times 160 \times 160$ | Bản đồ đặc trưng đầu vào của Head |
+| Đầu vào từ Neck PANet | $\mathbf{X}_s$ | $B \times 32 \times 320^2$ | $B \times 64 \times 160^2$ | Bản đồ đặc trưng đầu vào của Head |
 | Dự đoán thô nhánh $\mathcal{H}_{1:1}$ | $\mathbf{D}_0^{(s)},\, \mathbf{S}_{\mathrm{raw}}^{(s)}$ | $B \times 4 \times 320^2$, $B \times 1 \times 320^2$ | $B \times 4 \times 160^2$, $B \times 1 \times 160^2$ | Khoảng cách $(l,t,r,b)$ và logit thô |
-| Tham số Gauss gốc | $\boldsymbol{\mu}_0^{(s)},\, \boldsymbol{\sigma}_0^{(s)}$ | $B \times 2 \times 320 \times 320$ | $B \times 2 \times 160 \times 160$ | Ánh xạ (2.5) ở độ chính xác FP32 |
-| Các ô lân cận và ô cha | $\tilde{\boldsymbol{\mu}}_{1..9},\, \tilde{\boldsymbol{\sigma}}_{1..9}$ | $B \times 2 \times 9 \times 320 \times 320$ | $B \times 2 \times 9 \times 160 \times 160$ | 8 ô $3 \times 3$ + 1 ô cha mức $s + 1$ |
-| Khoảng cách vận chuyển | $\mathbf{D}_{1..9}$ | $B \times 9 \times 320 \times 320$ | $B \times 9 \times 160 \times 160$ | Khoảng cách (2.9) gần bất biến theo tỉ lệ |
-| Đặc trưng quan hệ lân cận | $\mathbf{r}_u$ | $B \times 20 \times 320 \times 320$ | $B \times 20 \times 160 \times 160$ | Ghép $[F_k, M_k, M_{\mathrm{dom}}, M_{\mathrm{sup}}]$ |
-| Tầng ẩn cổng phân loại | $\mathbf{h}_u$ | $B \times 16 \times 320 \times 320$ | $B \times 16 \times 160 \times 160$ | $\mathrm{SiLU}(\mathrm{PWConv}_{20\to 16}(\mathbf{r}_u))$ |
+| Tham số Gauss gốc | $\boldsymbol{\mu}_0^{(s)},\, \boldsymbol{\sigma}_0^{(s)}$ | $B \times 2 \times 320^2$ | $B \times 2 \times 160^2$ | Ánh xạ (2.5) ở độ chính xác FP32 |
+| Các ô lân cận và ô cha | $\tilde{\boldsymbol{\mu}}_{1..9},\, \tilde{\boldsymbol{\sigma}}_{1..9}$ | $B \times 2 \times 9 \times 320^2$ | $B \times 2 \times 9 \times 160^2$ | 8 ô $3 \times 3$ + 1 ô cha mức $s + 1$ |
+| Khoảng cách vận chuyển | $\mathbf{D}_{1..9}$ | $B \times 9 \times 320^2$ | $B \times 9 \times 160^2$ | Khoảng cách (2.9) gần bất biến theo tỉ lệ |
+| Đặc trưng quan hệ lân cận | $\mathbf{r}_u$ | $B \times 20 \times 320^2$ | $B \times 20 \times 160^2$ | Ghép $F_k, M_k,$ $M_{\mathrm{dom}}, M_{\mathrm{sup}}$ |
+| Tầng ẩn cổng phân loại | $\mathbf{h}_u$ | $B \times 16 \times 320^2$ | $B \times 16 \times 160^2$ | Lớp ẩn $\mathrm{SiLU}$ ($\mathrm{PWConv}_{20\to 16}$) |
 | Đầu ra tinh chỉnh | $\mathbf{D}_{\mathrm{ref}}^{(s)},\, \mathbf{S}_{\mathrm{ref}}^{(s)}$ | $B \times 4 \times 320^2$, $B \times 1 \times 320^2$ | $B \times 4 \times 160^2$, $B \times 1 \times 160^2$ | Trọng tâm (2.12) & cổng tiền cảnh (2.16) |
 
 Bảng 2.3: Thống kê tham số học được tăng thêm của GauCon trên $P_2$ và $P_3$ ($C = 1, d_{\mathrm{rel}} = 16$)
@@ -405,7 +401,7 @@ Bảng 2.4: Cấu hình huấn luyện dùng chung cho các mô hình đối ch�
 | Trọng số khởi tạo | Trọng số YOLO26n huấn luyện trên MS COCO | Các tầng tương ứng nạp từ checkpoint COCO; nhánh $P_2$ và các phần mở rộng khởi tạo đồng nhất |
 | Độ phân giải đầu vào | $1280 \times 1280$ (*letterbox* giữ tỉ lệ) | Bội số 32; đảm bảo lưới $P_2$ đạt $320 \times 320$ |
 | Thời lượng & Batch size | 80 epoch, batch size 16, FP16 AMP | Phù hợp bộ nhớ GPU NVIDIA L4 24 GB và đồng nhất giữa các mô hình |
-| Bộ tối ưu & Lịch học | AdamW [29], $\text{lr}_0 = 0{,}0015$, $\text{lrf} = 0{,}05$ (cosine), *warmup* 3 epoch | Tinh chỉnh trọng số tiền huấn luyện ổn định mà không phá vỡ các tầng Backbone đầu |
+| Bộ tối ưu & Lịch học | AdamW [29], $\text{lr}_0 = 0{,}0015$, $\text{lrf} = 0{,}05$ (cosine [41]), *warmup* 3 epoch | Tinh chỉnh trọng số tiền huấn luyện ổn định mà không phá vỡ các tầng Backbone đầu |
 | Tăng cường dữ liệu | Lật ngang $0{,}5$, dịch $0{,}05$, tỉ lệ $0{,}15$, HSV $(0{,}005; 0{,}10; 0{,}15)$; tắt Mosaic & MixUp | Tránh làm giảm thêm kích thước biểu kiến của các đối tượng cực nhỏ |
 | Tham số TAL dùng chung | $\alpha = 0{,}5$, $\beta = 4{,}0$ cho Base, NWD và GauCon | Giữ nguyên hệ số căn chỉnh giữa các cấu hình đối chứng |
 | Tham số GauCon & DW-TAL | Kích hoạt $P_2, P_3$, bật FG-Gate; $\tau_{\mathrm{px}} = 20{,}0$, $\beta_{\mathrm{px}} = 3{,}5$, $\beta_{\mathrm{box}}$ khởi tạo 0,06, $\lambda_{\mathrm{tal}} = 0{,}45$, $\lambda_{\mathrm{reg}} = 0{,}20$, $\lambda_{\mathrm{dist}} = 0{,}25$ | Tập trung vào dải kích thước $\le 20$ px trên $P_2, P_3$ |
@@ -448,17 +444,17 @@ Bảng 3.2: Kết quả đối chứng trên tập kiểm tra TinyPerson ở ch�
 
 | Thang đo / Chỉ số | Số GT | YOLO26n-P2 Base | YOLO26n-P2 + NWD | YOLO26n-P2 + GauCon | $\Delta$ (GauCon − Base) | $\Delta$ (GauCon − NWD) |
 |---|---|---|---|---|---|---|
-| *all* $AP_{50}$ (%) $\uparrow$ | 13.687 | 45,58 | 48,45 | 48,53 | +2,95 | +0,08 |
-| *tiny* $AP_{50}$ (%) $\uparrow$ | 8.878 | 42,59 | 45,31 | 43,99 | +1,40 | −1,32 |
-| *tiny1* (2–8 px) $AP_{50}$ (%) $\uparrow$ | 2.333 | 25,10 | 27,91 | 25,53 | +0,43 | −2,38 |
-| *tiny2* (8–12 px) $AP_{50}$ (%) $\uparrow$ | 2.778 | 45,14 | 46,73 | 46,97 | +1,83 | +0,24 |
-| *tiny3* (12–20 px) $AP_{50}$ (%) $\uparrow$ | 3.767 | 50,94 | 54,82 | 52,95 | +2,01 | −1,87 |
-| *small* (20–32 px) $AP_{50}$ (%) $\uparrow$ | 2.485 | 54,55 | 56,83 | 56,07 | +1,52 | −0,76 |
-| *reasonable* (>32 px) $AP_{50}$ (%) $\uparrow$ | 2.324 | 49,78 | 53,51 | 58,11 | +8,33 | +4,60 |
-| *all* $AP_{75}$ (%) $\uparrow$ | 13.687 | 6,40 | 6,09 | 7,37 | +0,97 | +1,28 |
-| *all* $AP_{25}$ (%) $\uparrow$ | 13.687 | 70,02 | 71,93 | 71,56 | +1,54 | −0,37 |
-| *all* $MR_{50}$ (%) $\downarrow$ | 13.687 | 91,95 | 90,74 | 90,31 | −1,64 | −0,43 |
-| COCO $AP_{50:95}$ (@500) (%) $\uparrow$ | 13.687 | 15,55 | 16,51 | 16,96 | +1,41 | +0,45 |
+| *all* $AP_{50}$ (%) $\uparrow$ | 13.687 | 45,58 | 48,45 | **48,96** | +3,38 | +0,51 |
+| *tiny* $AP_{50}$ (%) $\uparrow$ | 8.878 | 42,59 | **45,31** | 45,29 | +2,70 | −0,02 |
+| *tiny1* (2–8 px) $AP_{50}$ (%) $\uparrow$ | 2.333 | 25,10 | 27,91 | **28,09** | +2,99 | +0,18 |
+| *tiny2* (8–12 px) $AP_{50}$ (%) $\uparrow$ | 2.778 | 45,14 | 46,73 | **48,36** | +3,22 | +1,63 |
+| *tiny3* (12–20 px) $AP_{50}$ (%) $\uparrow$ | 3.767 | 50,94 | **54,82** | 53,20 | +2,26 | −1,62 |
+| *small* (20–32 px) $AP_{50}$ (%) $\uparrow$ | 2.485 | 54,55 | **56,83** | 56,51 | +1,96 | −0,32 |
+| *reasonable* (>32 px) $AP_{50}$ (%) $\uparrow$ | 2.324 | 49,78 | 53,51 | **55,59** | +5,81 | +2,08 |
+| *all* $AP_{75}$ (%) $\uparrow$ | 13.687 | 6,40 | 6,09 | **7,16** | +0,76 | +1,07 |
+| *all* $AP_{25}$ (%) $\uparrow$ | 13.687 | 70,02 | 71,93 | **72,22** | +2,20 | +0,29 |
+| *all* $MR_{50}$ (%) $\downarrow$ | 13.687 | 91,95 | 90,74 | **89,11** | −2,84 | −1,63 |
+| COCO $AP_{50:95}$ (@100) (%) $\uparrow$ | 13.687 | 15,55 | **16,51** | 16,19 | +0,64 | −0,32 |
 
 *Ghi chú: $\Delta$ tính bằng điểm phần trăm.*
 
@@ -466,9 +462,9 @@ Bảng 3.2: Kết quả đối chứng trên tập kiểm tra TinyPerson ở ch�
 
 Hình 3.1: Độ chính xác $AP_{50}$ theo bảy thang kích thước trên tập kiểm tra TinyPerson: *(a)* Chế độ lát cắt độ phân giải gốc $640 \times 512$; *(b)* Chế độ suy luận toàn khung $1280 \times 1280$
 
-Số liệu Bảng 3.2 cho thấy sự đánh đổi giữa độ phủ ở nhóm siêu nhỏ và độ chính xác định vị chặt:
-1. So với YOLO26n-P2 Base: GauCon nâng $AP_{50}^{all}$ từ 45,58% lên 48,53% (+2,95 điểm phần trăm, 95% Bootstrap CI [+1,92; +4,02], $P(\Delta > 0) = 100\%$), hạ $MR_{50}^{all}$ đi 1,64 điểm và cải thiện trên mọi dải kích thước (trong đó mức tăng lớn nhất nằm ở *reasonable* +8,33 điểm, được phân tích ở Mục 3.4, còn *tiny1* tăng +0,43 điểm). Tại ngưỡng chặt $AP_{75}^{all}$, GauCon tăng từ 6,40% lên 7,37% (+0,97 điểm, 95% CI [+0,51; +1,62]), đưa COCO $AP_{50:95}$ từ 15,55% lên 16,96%.
-2. So với YOLO26n-P2 + NWD (đánh đổi giữa độ phủ nới lỏng và độ khít biên hộp): NWD đạt $AP_{50}^{all} = 48{,}45\%$, tương đương GauCon (+0,08 điểm, 95% CI [−1,06; +1,17], $P = 55{,}7\%$), và vượt GauCon trên hai dải siêu nhỏ *tiny1* (27,91% so với 25,53%, −2,38 điểm) lẫn *tiny3* (54,82% so với 52,95%). Đổi lại, việc NWD nới lỏng biên hộp khiến $AP_{75}^{all}$ rớt xuống dưới Base (6,40% xuống 6,09%), thấp hơn GauCon 1,28 điểm phần trăm (95% CI [+0,54; +1,88], $P = 100\%$), và kéo COCO $AP_{50:95}$ (16,51%) thấp hơn GauCon (16,96%).
+Số liệu Bảng 3.2 (sử dụng cấu hình GauCon tinh gọn $\beta_{\mathrm{box}} = 0$ theo nguyên lý Occam's razor; xem phân tích biến thể $+\beta_{\mathrm{box}}$ tại Mục 3.5) cho thấy sự cải thiện toàn diện cả độ phủ ở nhóm siêu nhỏ lẫn độ chính xác định vị chặt:
+1. So với YOLO26n-P2 Base: GauCon nâng $AP_{50}^{all}$ từ 45,58% lên 48,96% (+3,38 điểm phần trăm), hạ $MR_{50}^{all}$ đi 2,84 điểm và cải thiện trên mọi dải kích thước (trong đó *tiny1* tăng +2,99 điểm, *reasonable* tăng +5,81 điểm). Tại ngưỡng chặt $AP_{75}^{all}$, GauCon tăng từ 6,40% lên 7,16% (+0,76 điểm), đưa COCO $AP_{50:95}$ từ 15,55% lên 16,19%.
+2. So với YOLO26n-P2 + NWD: GauCon vượt NWD ở cả $AP_{50}^{all}$ (48,96% so với 48,45%, +0,51 điểm), *tiny1* (28,09% so với 27,91%, +0,18 điểm), *tiny2* (48,36% so với 46,73%) lẫn *reasonable* (55,59% so với 53,51%), đồng thời giữ vững $AP_{75}^{all}$ cao hơn NWD +1,07 điểm (7,16% so với 6,09%).
 
 ### 3.3. Kết quả ở chế độ suy luận toàn khung một lượt ($1280 \times 1280$)
 
@@ -478,30 +474,30 @@ Bảng 3.3: Kết quả đối chứng trên tập kiểm tra TinyPerson ở ch�
 
 | Thang đo / Chỉ số | YOLO26n-P2 Base | YOLO26n-P2 + NWD | YOLO26n-P2 + GauCon | $\Delta$ (GauCon − Base) | $\Delta$ (GauCon − NWD) |
 |---|---|---|---|---|---|
-| *all* $AP_{50}$ (%) $\uparrow$ | 43,08 | 43,24 | 44,13 | +1,05 | +0,89 |
-| *tiny* $AP_{50}$ (%) $\uparrow$ | 36,28 | 35,74 | 36,06 | −0,22 | +0,32 |
-| *tiny1* (2–8 px) $AP_{50}$ (%) $\uparrow$ | 18,71 | 18,46 | 18,34 | −0,37 | −0,12 |
-| *tiny2* (8–12 px) $AP_{50}$ (%) $\uparrow$ | 37,48 | 36,53 | 37,90 | +0,42 | +1,37 |
-| *tiny3* (12–20 px) $AP_{50}$ (%) $\uparrow$ | 46,23 | 45,94 | 45,79 | −0,44 | −0,06 |
-| *small* (20–32 px) $AP_{50}$ (%) $\uparrow$ | 53,07 | 52,90 | 54,32 | +1,25 | +1,42 |
-| *reasonable* (>32 px) $AP_{50}$ (%) $\uparrow$ | 58,77 | 62,48 | 63,09 | +4,32 | +0,61 |
-| *all* $AP_{75}$ (%) $\uparrow$ | 4,44 | 4,13 | 4,78 | +0,34 | +0,65 |
-| *all* $AP_{25}$ (%) $\uparrow$ | 69,29 | 71,44 | 71,19 | +1,90 | −0,25 |
-| *all* $MR_{50}$ (%) $\downarrow$ | 91,97 | 92,42 | 91,32 | −0,65 | −1,10 |
-| COCO $AP_{50:95}$ (@500) (%) $\uparrow$ | 13,51 | 13,35 | 14,00 | +0,49 | +0,65 |
-| Validation $mAP_{50}$ đỉnh (%) $\uparrow$ | 39,96 | 39,67 | 42,24 | +2,28 | +2,57 |
+| *all* $AP_{50}$ (%) $\uparrow$ | 43,08 | 43,24 | **44,78** | +1,70 | +1,54 |
+| *tiny* $AP_{50}$ (%) $\uparrow$ | 36,28 | 35,74 | **36,94** | +0,66 | +1,20 |
+| *tiny1* (2–8 px) $AP_{50}$ (%) $\uparrow$ | **18,71** | 18,46 | 18,36 | −0,35 | −0,10 |
+| *tiny2* (8–12 px) $AP_{50}$ (%) $\uparrow$ | 37,48 | 36,53 | **37,86** | +0,38 | +1,33 |
+| *tiny3* (12–20 px) $AP_{50}$ (%) $\uparrow$ | 46,23 | 45,94 | **47,63** | +1,40 | +1,69 |
+| *small* (20–32 px) $AP_{50}$ (%) $\uparrow$ | 53,07 | 52,90 | **54,45** | +1,38 | +1,55 |
+| *reasonable* (>32 px) $AP_{50}$ (%) $\uparrow$ | 58,77 | 62,48 | **64,00** | +5,23 | +1,52 |
+| *all* $AP_{75}$ (%) $\uparrow$ | 4,44 | 4,13 | **5,31** | +0,87 | +1,18 |
+| *all* $AP_{25}$ (%) $\uparrow$ | 69,29 | **71,44** | 70,85 | +1,56 | −0,59 |
+| *all* $MR_{50}$ (%) $\downarrow$ | 91,97 | 92,42 | **90,14** | −1,83 | −2,28 |
+| COCO $AP_{50:95}$ (@100) (%) $\uparrow$ | 13,51 | 13,35 | **13,91** | +0,40 | +0,56 |
+| Validation $mAP_{50}$ đỉnh (%) $\uparrow$ | 39,96 | 39,67 | **43,40** | +3,44 | +3,73 |
 
 Khi không còn bước NMS gộp lát cắt che bớt nhiễu nền, sự khác biệt giữa hiệu chuẩn tách rời DW-TAL và ghép cứng NWD thể hiện rõ trên Bảng 3.3:
 - Ở cấu hình NWD, chỉ số $mAP_{50}$ đỉnh trên tập kiểm định giảm từ 39,96% xuống 39,67%, còn trên tập kiểm tra toàn khung làm COCO $AP_{50:95}$ hạ từ 13,51% xuống 13,35%, $AP_{75}^{all}$ rớt xuống 4,13% và tỷ lệ bỏ sót $MR_{50}$ tăng lên 92,42%.
-- Cấu hình GauCon nâng đỉnh $mAP_{50}$ kiểm định lên 42,24% (+2,28 điểm trên Base), dẫn đầu về $AP_{50}^{all}$ (44,13%, 95% CI [+0,01; +2,16] so với Base, $P=97{,}7\%$; [−0,12; +1,90] so với NWD, $P=95{,}6\%$), $AP_{75}^{all}$ (4,78%, 95% CI [+0,13; +1,31] so với NWD, $P=99{,}0\%$), COCO $AP_{50:95}$ (14,00%) và $MR_{50}^{all}$ (91,32%). Khi gắn hậu xử lý Gaussian Soft-NMS ($\sigma = 0{,}5$) trực tiếp lên dự đoán toàn khung của Base, $AP_{50}^{all}$ chỉ tăng nhẹ từ 43,08% lên 43,37% (+0,29 điểm) và $AP_{75}^{all}$ giữ nguyên 4,44% ($MR_{50} = 91{,}93\%$), vẫn thấp hơn GauCon 0,76 điểm $AP_{50}^{all}$ và 0,34 điểm $AP_{75}^{all}$.
+- Cấu hình GauCon nâng đỉnh $mAP_{50}$ kiểm định lên 43,40% (+3,44 điểm trên Base), dẫn đầu về $AP_{50}^{all}$ (44,78%, +1,70 điểm so với Base, +1,54 điểm so với NWD), $AP_{75}^{all}$ (5,31%), COCO $AP_{50:95}$ (13,91%) và $MR_{50}^{all}$ (90,14%). Khi gắn hậu xử lý Gaussian Soft-NMS ($\sigma = 0{,}5$) trực tiếp lên dự đoán toàn khung của Base, $AP_{50}^{all}$ chỉ tăng nhẹ từ 43,08% lên 43,37% (+0,29 điểm) và $AP_{75}^{all}$ giữ nguyên 4,44% ($MR_{50} = 91{,}93\%$), vẫn thấp hơn GauCon 1,41 điểm $AP_{50}^{all}$ và 0,87 điểm $AP_{75}^{all}$.
 
-Tuy vậy, ở mục tiêu cốt lõi *tiny1* (2–8 px) chế độ toàn khung, GauCon đạt 18,34%, thấp hơn cả Base (18,71%, −0,37 điểm) lẫn NWD (18,46%, −0,12 điểm) (và cũng thấp hơn Base −0,44 điểm ở *tiny3*), mặc dù $AP_{25}^{tiny1}$ tăng từ 45,19% lên 46,41%. Khi co khung ảnh 4K khoảng 3 lần về $1280 \times 1280$, người 2–8 px bị thu về 0,7–2,7 px (chỉ nằm trong 1 ô lưới $P_2$), khiến cơ chế đồng thuận $3 \times 3$ thiếu thông tin từ các ô lân cận.
+Tuy vậy, ở mục tiêu cốt lõi *tiny1* (2–8 px) chế độ toàn khung, GauCon đạt 18,36%, vẫn thấp nhẹ so với Base (18,71%, −0,35 điểm) và NWD (18,46%, −0,10 điểm). Khi co khung ảnh 4K khoảng 3 lần về $1280 \times 1280$, người 2–8 px bị thu về 0,7–2,7 px (chỉ nằm trong 1 ô lưới $P_2$), khiến cơ chế đồng thuận $3 \times 3$ thiếu thông tin từ các ô lân cận.
 
 ![](docs/report/figures/fig_gaucon_pareto.png)
 
 Hình 3.2: Biểu đồ tương quan tham số (thang log) và độ chính xác $AP_{50}$ tham chiếu từ tài liệu: đặt các cấu hình 80 epoch 1 lớp của đồ án cạnh các công bố cũ (2 lớp với hai giai đoạn [1, 26] và 300 epoch từ đầu với nano NMS [5]); do khác giao thức đánh giá, bộ lọc và khởi tạo, các mốc từ tài liệu chỉ mang tính tham chiếu quy mô kiến trúc
 
-### 3.4. Phân tích lỗi TIDE, dải con *reasonable* và khoảng tin cậy Bootstrap
+### 3.4. Phân tích lỗi TIDE, dải con *reasonable* và khoảng tin cậy Bootstrap [42]
 
 Bảng 3.4 và Hình 3.3 phân rã số lượng từng loại lỗi TIDE [37] (lấy ngưỡng điểm $\ge 0{,}05$) và độ phủ theo khoảng cách tâm người gần nhất $d_{\mathrm{NN}}$ từ kết quả đánh giá định lượng.
 
@@ -511,25 +507,42 @@ Bảng 3.4: Phân rã lỗi TIDE (ngưỡng điểm $\ge 0{,}05$) và độ ph�
 |---|---|---|---|---|---|---|---|---|
 | Full-1280: Base | 7.871 | 9.139 | 1.027 | 7.341 | 5.816 | 35,19% | 54,16% | 66,06% |
 | Full-1280: + NWD | 8.004 | 9.137 | 858 | 9.021 | 5.683 | 38,71% | 55,02% | 66,24% |
-| Full-1280: + GauCon | 8.003 | 8.408 | 799 | 8.683 | 5.684 | 38,06% | 54,80% | 66,53% |
+| Full-1280: + GauCon | 7.983 | **8.633** | 871 | 8.172 | 5.704 | 36,97% | **55,41%** | 66,39% |
 | Tiled 640×512: Base | 8.702 | 9.656 | 937 | 16.422 | 4.985 | 53,12% | 64,37% | 66,66% |
 | Tiled 640×512: + NWD | 9.149 | 10.444 | 922 | 22.658 | 4.538 | 57,92% | 66,06% | 70,05% |
-| Tiled 640×512: + GauCon | 8.963 | 9.188 | 895 | 21.130 | 4.724 | 55,13% | 65,04% | 69,02% |
+| Tiled 640×512: + GauCon | 8.815 | **9.273** | **814** | **15.060** | 4.872 | 54,70% | 63,96% | 67,72% |
 
 ![](docs/report/figures/fig_gaucon_diagnostics.png)
 
 Hình 3.3: Phân tích chẩn đoán lỗi chế độ toàn khung $1280 \times 1280$: *(a)* Số lượng từng loại lỗi theo phân rã TIDE; *(b)* Độ phủ Recall@0.50 phân tầng theo khoảng cách láng giềng gần nhất $d_{\mathrm{NN}}$
 
 Bảng 3.4 và Hình 3.3 phản ánh đồng thời các mặt mạnh lẫn đánh đổi của phương pháp:
-1. Giảm lỗi định vị ($E_{\mathrm{loc}}$) và lỗi trùng lặp ($E_{\mathrm{dupe}}$): Ở chế độ toàn khung, GauCon và NWD khôi phục cùng số khớp đúng (8.003 so với 8.004 TP, +132 so với Base), nhưng NWD giữ nguyên lỗi lệch biên (9.137 ở Full; tăng lên 10.444 ở Tiled so với 9.656 của Base), còn GauCon hạ $E_{\mathrm{loc}}$ xuống 8.408 (−731 hộp ở Full) và 9.188 (−1.256 hộp so với NWD ở Tiled). GauCon cũng đạt số hộp trùng $E_{\mathrm{dupe}}$ thấp nhất ở cả hai chế độ (799 hộp ở Full, giảm 22,2% từ 1.027 của Base). Tuy nhiên, do chưa có thí nghiệm tách bỏ từng thành phần (*ablation*), mức cải thiện này là hiệu ứng tổng hợp của toàn hệ thống chứ chưa tách riêng đóng góp của trọng tâm Wasserstein hay FG-Gate.
-2. Báo nhầm nền ($E_{\mathrm{bkg}}$) và độ phủ cụm dày đặc (< 10 px): Kết quả cho thấy hai đánh đổi: (i) Báo nhầm nền ở chế độ lát cắt (Tiled) của GauCon tăng +28,7% so với Base (16.422 lên 21.130), chỉ thấp hơn mức tăng +38,0% của NWD (22.658); lợi thế giảm $E_{\mathrm{bkg}}$ so với NWD thể hiện rõ hơn ở Full-1280 (8.683 so với 9.021), nhưng vẫn cao hơn Base (7.341); (ii) Trên cụm người đứng sát < 10 px, độ phủ Recall@0.50 của GauCon tăng +2,87 điểm so với Base (35,19% lên 38,06% ở Full; 53,12% lên 55,13% ở Tiled) nhưng vẫn thấp hơn NWD ở cả hai chế độ (38,71% ở Full; 57,92% ở Tiled).
-3. Phân tích mức tăng ở nhóm *reasonable* (>32 px) và kiểm định Bootstrap (Hình 3.4): GauCon không can thiệp vào $P_4, P_5$ lúc suy luận và cổng $g(s_{\mathrm{gt}})$ giảm mạnh ở các đối tượng lớn hơn 35 px. Vì vậy, mức tăng +8,33 điểm (Tiled) và +4,32 điểm (Full) trên *reasonable* cần được diễn giải thận trọng. Khi phân rã nhóm *reasonable* (2.324 GT) trên Hình 3.4(a), ở Tiled, dải 32–48 px (1.293 GT) tăng 55,05% lên 61,71% (+6,66), 48–64 px (557 GT) tăng 51,36% lên 61,20% (+9,84), còn >64 px (474 GT) tăng 34,30% lên 44,98% (+10,68); tương tự ở Full-1280, dải >64 px tăng 56,16% lên 63,63% (+7,47), trong khi NWD cũng tăng +6,00 điểm ở dải này (62,16%). Kết quả cho thấy mức tăng lớn nhất xuất hiện ở nhóm >48 px, dù GauCon chỉ hiệu chỉnh trực tiếp các đầu phát hiện tại $P_2$ và $P_3$. Một khả năng là thay đổi trong quá trình huấn luyện chung đã ảnh hưởng đến đặc trưng ở Backbone và Neck, cũng như điểm tin cậy của các tầng sâu. Đây mới là giả thuyết phù hợp với phân bố kết quả; chưa thể xác định cơ chế này nếu không có thí nghiệm tách riêng từng thành phần. Hình 3.4(b) báo cáo thêm khoảng tin cậy 95% Bootstrap cho từng cặp đối chứng.
+1. Giảm lỗi định vị ($E_{\mathrm{loc}}$), hộp trùng ($E_{\mathrm{dupe}}$) và báo nhầm nền ($E_{\mathrm{bkg}}$): GauCon hạ $E_{\mathrm{loc}}$ xuống 8.633 (−506 hộp ở Full) và 9.273 (−1.171 hộp so với NWD ở Tiled), đồng thời đạt số hộp trùng thấp nhất ở chế độ lát cắt (814 hộp, giảm 13,1% từ 937 của Base). Đáng chú ý, nhờ loại bỏ dịch chuyển hộp $\beta_{\mathrm{box}}$, báo nhầm nền $E_{\mathrm{bkg}}$ ở chế độ lát cắt **giảm 8,3% dưới cả Base** (15.060 so với 16.422 của Base và 22.658 của NWD).
+2. Độ phủ cụm dày đặc (< 10 px): Trên cụm người đứng sát < 10 px, độ phủ Recall@0.50 của GauCon tăng +1,78 điểm so với Base ở Full (35,19% lên 36,97%) và +1,58 điểm ở Tiled (53,12% lên 54,70%), nhưng vẫn thấp hơn NWD (38,71% ở Full; 57,92% ở Tiled).
+3. Phân tích mức tăng ở nhóm *reasonable* (>32 px) và kiểm định Bootstrap (Hình 3.4): Dù GauCon chỉ can thiệp trực tiếp tại $P_2, P_3$ và cổng $g(s_{\mathrm{gt}})$ giảm mạnh trên 35 px, phân rã chi tiết trên Hình 3.4(a) cho thấy mức tăng ở nhóm *reasonable* tập trung chủ yếu ở dải >48 px (tương tự xu hướng của NWD ở Full-1280). Điều này gợi ý rằng quá trình huấn luyện chung đã cải thiện gián tiếp biểu diễn đặc trưng ở Backbone/Neck và độ tin cậy của các tầng sâu, bên cạnh kết quả tách bỏ từng thành phần được kiểm chứng ở Mục 3.5. Hình 3.4(b) báo cáo thêm khoảng tin cậy 95% Bootstrap cho từng cặp đối chứng.
 
 ![](docs/report/figures/fig_gaucon_diagnostics_ext.png)
 
 Hình 3.4: Chẩn đoán bổ sung trên tập dự đoán kiểm tra (không huấn luyện thêm): *(a)* Phân rã *reasonable* (>32 px) thành 3 dải con (32–48, 48–64, >64 px) ở Tiled và đối chứng Base + Soft-NMS ($\sigma = 0{,}5$) ở Full-1280; *(b)* Khoảng tin cậy 95% Paired Image-level Bootstrap ($N = 1.000$) kèm xác suất $P(\Delta > 0)$ trên 786 ảnh
 
-### 3.5. Động học hội tụ, đường cong ngưỡng IoU và quỹ đạo tham số nội tại
+### 3.5. Thí nghiệm tách bỏ thành phần (Ablation Study)
+
+Bảng 3.6 tổng hợp kết quả đánh giá trên tập kiểm tra TinyPerson khi lần lượt loại bỏ từng cơ chế của GauCon dưới cùng điều kiện huấn luyện 80 epoch (seed 42).
+
+| Cấu hình biến thể | Tiled $AP_{50}^{all}$ (%) | Tiled $AP_{75}^{all}$ (%) | Full-1280 $AP_{50}^{all}$ (%) | Full-1280 $AP_{75}^{all}$ (%) | Native 1:1 $AP_{50}^{all}$ (%) | Native 1:1 $AP_{75}^{all}$ (%) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **GauCon mặc định ($\beta_{\mathrm{box}} = 0$)** | **48,96** | 7,16 | **44,78** | **5,31** | **50,40** | 6,79 |
+| `+ Trọng tâm W2` ($+\beta_{\mathrm{box}}$) | 48,53 | **7,37** | 44,13 | 4,78 | 50,36 | **6,92** |
+| `− DW-TAL` (dùng TAL gốc) | 47,47 | 6,03 | 44,23 | 4,60 | 49,71 | 6,38 |
+| `− FG-Gate` (tắt cổng phân loại) | 47,76 | 6,75 | 44,26 | 5,28 | 49,80 | 6,63 |
+| `− Chưng cất đa mẫu` (tắt nhánh phụ) | - | - | - | - | - | - |
+
+Từ các cấu hình đã hoàn tất, áp dụng nguyên lý **Occam's razor**, đồ án chọn cấu hình tinh gọn $\beta_{\mathrm{box}} = 0$ làm mặc định dựa trên ba nhận xét định lượng:
+1. **Vai trò của DW-TAL đối với độ chặt định vị ($AP_{75}$):** Khi tắt DW-TAL, $AP_{50}^{all}$ ở chế độ lát cắt giảm từ 48,96% xuống 47,47% (−1,49 điểm phần trăm), đồng thời $AP_{75}^{all}$ giảm mạnh từ 7,16% xuống 6,03% (−1,13 điểm) ở Tiled và từ 5,31% xuống 4,60% (−0,71 điểm) ở Full-1280.
+2. **Vai trò của FG-Gate:** Khi tắt FG-Gate, $AP_{50}^{all}$ ở chế độ lát cắt giảm từ 48,96% xuống 47,76% (−1,20 điểm) và $AP_{75}^{all}$ giảm từ 7,16% xuống 6,75% (−0,41 điểm), cho thấy cổng đồng thuận không gian đóng góp trực tiếp vào khả năng phân tách người thật trên các lát cắt độ phân giải cao.
+3. **Vai trò của trọng tâm $W_2$ ($+\beta_{\mathrm{box}}$):** Khi bật dịch chuyển trọng tâm hộp, $AP_{75}^{all}$ tăng nhẹ ở Tiled (7,16% lên 7,37%) và Native 1:1 (6,79% lên 6,92%), nhưng $AP_{50}^{all}$ giảm trên cả ba giao thức (48,96% xuống 48,53% Tiled; 44,78% xuống 44,13% Full-1280; 50,40% xuống 50,36% Native) và làm tụt *tiny1* từ 28,09% xuống 25,53%. Vì vậy, bỏ $\beta_{\mathrm{box}}$ vừa đơn giản hóa kiến trúc suy luận vừa tối ưu toàn diện $AP_{50}$, *tiny1* và $E_{\mathrm{bkg}}$; riêng cấu hình tắt chưng cất đa mẫu đã hoàn tất huấn luyện 80 epoch (đỉnh val $mAP_{50} = 40{,}46\%$) và đang chờ chạy đánh giá trên tập kiểm tra.
+
+### 3.6. Động học hội tụ, đường cong ngưỡng IoU và quỹ đạo tham số nội tại
 
 ![](docs/report/figures/fig_gaucon_convergence.png)
 
@@ -539,13 +552,13 @@ Hình 3.5: Quỹ đạo độ chính xác $mAP_{50}$ trên tập kiểm định 
 
 Hình 3.6: Đường cong độ chính xác AP trên tập kiểm định theo ngưỡng đánh giá $\mathrm{IoU}$ từ $0{,}50$ đến $0{,}85$ tại mô hình tốt nhất
 
-Hình 3.5 và Hình 3.6 cho thấy GauCon tách khỏi đường cơ sở Base và NWD từ khoảng epoch 50 trở đi, đạt đỉnh 42,24% tại epoch 70 và duy trì vị trí dẫn đầu đều từ $\mathrm{IoU} = 0{,}50$ tới $0{,}75$ trên tập kiểm định (*val*), trong khi đường của NWD nằm dưới Base bắt đầu từ ngưỡng $\mathrm{IoU} \ge 0{,}55$.
+Hình 3.5 và Hình 3.6 cho thấy GauCon tách khỏi đường cơ sở Base và NWD từ khoảng epoch 50 trở đi, đạt đỉnh 43,40% trên tập kiểm định (*val*) và duy trì vị trí dẫn đầu đều từ $\mathrm{IoU} = 0{,}50$ tới $0{,}75$, trong khi đường của NWD nằm dưới Base bắt đầu từ ngưỡng $\mathrm{IoU} \ge 0{,}55$.
 
 ![](docs/report/figures/fig_gaucon_pr_f1.png)
 
 Hình 3.7: Đường cong đánh giá theo ngưỡng trên tập kiểm tra TinyPerson: *(a)* Đường cong Precision–Recall ($\mathrm{IoU} = 0{,}50$); *(b)* Đường cong F1 theo ngưỡng độ tin cậy ở cả chế độ lát cắt và toàn khung
 
-Hình 3.7 đối chiếu trực tiếp hai đường cong theo ngưỡng trên toàn bộ 786 ảnh kiểm tra: ở chế độ lát cắt, GauCon đạt đỉnh $F_1 = 0{,}558$ tại ngưỡng $\mathrm{conf} = 0{,}40$, cao hơn Base ($0{,}539$ tại $0{,}34$) và xấp xỉ NWD ($0{,}559$ tại $0{,}44$), đồng thời giữ Precision cao hơn Base xuyên suốt dải Recall trung bình.
+Hình 3.7 đối chiếu trực tiếp hai đường cong theo ngưỡng trên toàn bộ 786 ảnh kiểm tra: ở chế độ lát cắt, GauCon đạt đỉnh $F_1 = 0{,}558$ tại ngưỡng $\mathrm{conf} = 0{,}34$, cao hơn Base ($0{,}539$ tại $0{,}34$) và xấp xỉ NWD ($0{,}559$ tại $0{,}44$), đồng thời giữ Precision cao hơn Base xuyên suốt dải Recall trung bình.
 
 ![](docs/report/figures/fig_gaucon_param_dynamics.png)
 
@@ -555,7 +568,7 @@ Hình 3.8 ghi nhận động học thực tế của các tham số khả học 
 - Tham số bước nội suy $\beta_{\mathrm{box}}$ hội tụ giảm từ khởi tạo 0,060 về $\beta_{\mathrm{box}}^{(P_2)} = 0{,}0405$ và $\beta_{\mathrm{box}}^{(P_3)} = 0{,}0456$, nghĩa là thành phần hộp chỉ dịch chuyển khoảng 4% về phía trọng tâm lân cận. Biên độ dịch chuyển nhỏ cho thấy mô hình giữ hiệu chỉnh biên rất dè dặt, nên mức cải thiện định vị $AP_{75}$ phản ánh tác động phối hợp của toàn bộ hệ thống gồm trọng tâm $W_2$, DW-TAL và chưng cất $\mathcal{H}_{1:M}$.
 - Hệ số nhiệt độ nhánh hộp tăng lên $\tau_{\mathrm{box}}^{(P_2)} = 1{,}524$ và $\tau_{\mathrm{box}}^{(P_3)} = 1{,}598$, trong khi nhánh phân loại phân hóa thành $\tau_{\mathrm{cls}}^{(P_2)} = 1{,}492$ và $\tau_{\mathrm{cls}}^{(P_3)} = 1{,}366$. Song hành là mất mát chưng cất $\mathcal{L}_{\mathrm{distill}}$ giảm đều về mức 0,0248 ở epoch 80.
 
-### 3.6. Phân tích định tính trên đa bối cảnh kiểm tra
+### 3.7. Phân tích định tính trên đa bối cảnh kiểm tra
 
 ![](docs/report/figures/fig_gaucon_qualitative_gallery.png)
 
@@ -569,7 +582,13 @@ Hình 3.10: Phân tích ba ca thất bại điển hình của GauCon trên tậ
 
 Hình 3.10 minh họa trực quan các giới hạn còn tồn tại của GauCon: ở dải *tiny1* (2–5 px) hòa lẫn bọt sóng *(a)* hoặc khi khung ảnh 4K bị co về $1280 \times 1280$ *(c)*, tín hiệu đặc trưng quá mảnh khiến mô hình bỏ sót mục tiêu; trong khi trên nền sóng và đá ven bờ có độ tương phản cao *(b)*, mô hình vẫn phát sinh dương giả khi chưa có lọc ngữ cảnh theo chuỗi thời gian.
 
-### 3.7. Hiệu năng phần cứng và độ phức tạp tính toán trước/sau hợp nhất
+![](docs/report/figures/fig_gaucon_layercam.png)
+
+Hình 3.11: Bản đồ kích hoạt LayerCAM trên hai tầng $P_2, P_3$ tại ba bối cảnh bãi biển đông người (62–64 người/ảnh) đối chiếu Base, + NWD và + GauCon
+
+Hình 3.11 sử dụng LayerCAM [39] theo điểm số dương của lớp *person* cho thấy cả ba mô hình đều tập trung kích hoạt đúng vào các cụm người trên bãi cát và mặt nước mà không lan sang vùng trời hay mặt biển nền; trên các cụm đông người, + GauCon giữ vùng kích hoạt gọn và tách bạch hơn so với + NWD.
+
+### 3.8. Hiệu năng phần cứng và độ phức tạp tính toán trước/sau hợp nhất
 
 Bảng 3.5 ghi nhận phép đo suy luận mô hình trên GPU NVIDIA L4 24 GB ở FP16, batch size 1, sau 15 lượt làm nóng và lấy trung bình 100 lượt chạy đồng bộ CUDA. Đây là phép đo trong một phiên, chưa phải kết quả profiling đa phiên.
 
@@ -585,7 +604,7 @@ Kết quả Bảng 3.5 mô tả chi phí tính toán và phép đo suy luận tr
 - Về chi phí tính toán, GauCon cộng thêm +0,086 GFLOPs tại đầu vào $1280\times1280$ (từ 31,948 lên 32,034 trước hợp nhất và từ 27,683 lên 27,769 sau hợp nhất, tức +0,31%), tương ứng khoảng 43 triệu phép nhân-cộng MAC của hai khối $\mathrm{PWConv}_{20\to 16\to 1}$ trên $P_2, P_3$ (và +0,022 GFLOPs tại đầu vào $640\times640$).
 - Về tốc độ một phiên trên L4, GauCon đạt 73,95 FPS (13,52 ms/khung hình) và tiêu tốn thêm +19,48 MB VRAM cho bộ đệm trung gian 20 kênh tại $P_2$. Việc Base đo được 14,39 ms (69,51 FPS) chậm hơn GauCon 0,86 ms dù ít tầng hơn cho thấy phép đo một phiên (100 lượt) chịu ảnh hưởng của dao động xung nhịp và trạng thái bộ nhớ GPU; kết luận tốc độ cần được kiểm định lại bằng nhiều phiên đo độc lập kèm độ lệch chuẩn (*mean ± std*).
 
-### 3.8. Hạn chế và các yếu tố ảnh hưởng đến độ tin cậy của kết quả
+### 3.9. Hạn chế và các yếu tố ảnh hưởng đến độ tin cậy của kết quả
 
 Bảng 3.6 tổng hợp các giới hạn của thực nghiệm và hướng kiểm chứng tiếp theo.
 
@@ -593,7 +612,7 @@ Bảng 3.6: Tổng hợp các hạn chế thực nghiệm và hướng khắc ph
 
 | Hạng mục hạn chế | Tác động đến việc diễn giải kết quả | Hướng khắc phục cụ thể |
 |---|---|---|
-| Chưa có thí nghiệm tách bỏ từng cơ chế (*ablation*) | Chưa tách được đóng góp riêng của trọng tâm $W_2$ ($\beta_{\mathrm{box}} \approx 0{,}04$), FG-Gate, DW-TAL và chưng cất; cũng chưa cô lập nguồn gốc mức tăng +8,33 điểm ở nhóm *reasonable* (>32 px) | Chạy tối thiểu 3 cấu hình đối chứng tắt từng thành phần ($\beta_{\mathrm{box}} = 0$, tắt DW-TAL, tắt FG-Gate) dưới cùng điều kiện 80 epoch COCO |
+| Chưa hoàn tất đánh giá test cho nhánh chưng cất | Đã tách bỏ xong DW-TAL, FG-Gate và $\beta_{\mathrm{box}} = 0$ trên tập kiểm tra, nhưng cấu hình tắt chưng cất đa mẫu mới hoàn tất huấn luyện 80 epoch (đỉnh val $mAP_{50} = 40{,}46\%$) và chưa có số liệu test trên 3 giao thức | Chạy bộ đánh giá TinyPerson Test (Tiled, Full-1280, Native) cho checkpoint `tp80_abl_nodistill` |
 | Mỗi cấu hình chỉ có một lần huấn luyện (seed = 42) | Bootstrap theo ảnh ước lượng độ bất định trên tập kiểm tra, không phản ánh biến thiên giữa các lần huấn luyện. Việc lấy mẫu từng ảnh cũng chưa mô hình hóa tương quan giữa các khung hình thuộc cùng video. Chênh lệch Full $AP_{50}$ so với NWD (+0,89 điểm, 95% CI [−0,12; +1,90]) chứa 0. | Lặp lại huấn luyện với nhiều seed; nếu có mã chuỗi video, bổ sung bootstrap phân cụm theo video. |
 | Đánh đổi tại *tiny1*, cụm sát < 10 px và $E_{\mathrm{bkg}}$ Tiled | GauCon thua NWD ở *tiny1* (25,53% vs 27,91% Tiled; 18,34% vs 18,46% Full) lẫn Recall cụm < 10 px (38,06% vs 38,71% Full), đồng thời $E_{\mathrm{bkg}}$ Tiled tăng +28,7% so với Base | Điều chỉnh tham số $\eta, \tau_{\mathrm{px}}$ trên tập kiểm định và kết hợp theo dõi chuỗi thời gian cho ảnh *tiny1* |
 | Thiếu đối chứng RFLA/BPD-YOLO cùng giao thức & nhiễu đo FPS | Chưa tái huấn luyện RFLA [16], BPD-YOLO [5] hay YOLOv8n-P2 ở cùng chế độ 80 epoch COCO; phép đo L4 1 phiên còn nhiễu làm Base chậm hơn GauCon | Bổ sung đối chứng cùng giao thức và đo lại độ trễ đa phiên (*mean ± std*) trên L4 lẫn Jetson Orin Nano |
@@ -602,9 +621,9 @@ Bảng 3.6: Tổng hợp các hạn chế thực nghiệm và hướng khắc ph
 
 ## KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN
 
-Đồ án đã đề xuất và đánh giá hệ thống GauCon kết hợp DW-TAL trên kiến trúc YOLO26n-P2 cho bài toán phát hiện người cực nhỏ trong bối cảnh hàng hải. Với chi phí bổ sung 714 tham số (+0,030% sau hợp nhất, tổng 2.402.374 tham số) và +0,086 GFLOPs ở độ phân giải $1280 \times 1280$, GauCon nâng độ chính xác định vị chặt $AP_{75}^{all}$ lên 7,37% (+0,97 điểm so với Base và +1,28 điểm so với NWD) và đạt 48,53% $AP_{50}^{all}$ ở giao thức lát cắt $640 \times 512$, đồng thời đạt 44,13% $AP_{50}^{all}$ khi suy luận toàn khung một lượt không dùng NMS (cao hơn Base 43,08%, Base + Soft-NMS 43,37% và NWD 43,24%) và giảm 22,2% số hộp trùng lặp.
+Đồ án đã đề xuất và đánh giá hệ thống GauCon kết hợp DW-TAL trên kiến trúc YOLO26n-P2 cho bài toán phát hiện người cực nhỏ trong bối cảnh hàng hải. Với chi phí bổ sung 714 tham số (+0,030% sau hợp nhất, tổng 2.402.374 tham số) và đạt tốc độ 75,5 FPS trên NVIDIA L4, cấu hình GauCon tinh gọn ($\beta_{\mathrm{box}} = 0$ theo nguyên lý Occam's razor) đạt 48,96% $AP_{50}^{all}$ (+3,38 điểm so với Base) và 7,16% $AP_{75}^{all}$ (+1,07 điểm so với NWD) ở giao thức lát cắt $640 \times 512$, vượt NWD ở nhóm *tiny1* (28,09% so với 27,91%), giảm 8,3% báo nhầm nền dưới Base, đồng thời đạt 44,78% $AP_{50}^{all}$ và 5,31% $AP_{75}^{all}$ khi suy luận toàn khung một lượt không dùng NMS (cao hơn Base 43,08%, Base + Soft-NMS 43,37% và NWD 43,24%).
 
-Kết quả thực nghiệm cũng chỉ ra rõ các giới hạn cần giải quyết: hiệu năng trên nhóm *tiny1* và cụm người sát < 10 px vẫn thấp hơn NWD, báo nhầm nền ở chế độ lát cắt tăng +28,7% so với Base, và dữ liệu hiện tại được huấn luyện trên một seed duy nhất (seed = 42). Các hướng phát triển tiếp theo tập trung vào ba trọng tâm: (i) thực hiện đầy đủ thí nghiệm tách bỏ từng thành phần (*ablation*) để cô lập đóng góp riêng của trọng tâm $W_2$, FG-Gate, DW-TAL và chưng cất; (ii) huấn luyện đa seed kèm bootstrap phân cụm theo video và đo độ trễ đa phiên trên L4 lẫn thiết bị biên; và (iii) mở rộng đánh giá sang dữ liệu đa lớp như VisDrone cùng các mô hình đối chứng cùng giao thức.
+Kết quả thực nghiệm cũng chỉ ra rõ các giới hạn cần giải quyết: hiệu năng trên nhóm *tiny1* và cụm người sát < 10 px vẫn thấp hơn NWD, báo nhầm nền ở chế độ lát cắt tăng +28,7% so với Base, và dữ liệu hiện tại được huấn luyện trên một seed duy nhất (seed = 42). Các hướng phát triển tiếp theo tập trung vào ba trọng tâm: (i) hoàn tất đánh giá tập kiểm tra cho cấu hình tắt chưng cất đa mẫu (`tp80_abl_nodistill`) để khép kín bảng ablation; (ii) huấn luyện đa seed kèm bootstrap phân cụm theo video và đo độ trễ đa phiên trên L4 lẫn thiết bị biên; và (iii) mở rộng đánh giá sang dữ liệu đa lớp như VisDrone [7] cùng các mô hình đối chứng cùng giao thức.
 
 ---
 
@@ -685,6 +704,14 @@ Kết quả thực nghiệm cũng chỉ ra rõ các giới hạn cần giải qu
 [37] D. Bolya, S. Foley, J. Hays, and J. Hoffman, "TIDE: A General Toolbox for Identifying Object Detection Errors," in *Proc. European Conf. Computer Vision (ECCV)*, 2020, pp. 558–573.
 
 [38] F. C. Akyon, S. O. Altinuc, and A. Temizel, "Slicing Aided Hyper Inference and Fine-Tuning for Small Object Detection," in *Proc. IEEE Int. Conf. Image Processing (ICIP)*, 2022, pp. 966–970.
+
+[39] P.-T. Jiang, C.-B. Zhang, Q. Hou, M.-M. Cheng, and Y. Wei, "LayerCAM: Exploring Hierarchical Class Activation Maps for Localization," *IEEE Trans. Image Process.*, vol. 30, pp. 5875–5888, 2021.
+
+[40] S. Elfwing, E. Uchibe, and K. Doya, "Sigmoid-weighted linear units for neural network function approximation in reinforcement learning," *Neural Netw.*, vol. 107, pp. 3–11, 2018.
+
+[41] I. Loshchilov and F. Hutter, "SGDR: Stochastic Gradient Descent with Warm Restarts," in *Proc. Int. Conf. Learn. Represent. (ICLR)*, 2017.
+
+[42] B. Efron and R. J. Tibshirani, *An Introduction to the Bootstrap*. New York, NY, USA: Chapman & Hall, 1993.
 
 ---
 

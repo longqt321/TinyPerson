@@ -492,7 +492,7 @@ class LGTDetect(Detect):
                 del cand_s
 
             # 1. Unified Local Wasserstein Barycenter box refinement (works for reg_max == 1 AND reg_max > 1)
-            if self.enable_box_barycenter:
+            if getattr(self, "enable_box_barycenter", True):
                 tau_box = F.softplus(self.lgt_log_tau_box[level_idx]) + 0.1
                 gamma_box = F.softplus(self.lgt_log_gamma_box[level_idx])
                 beta_box = torch.sigmoid(self.lgt_logit_beta_box[level_idx])

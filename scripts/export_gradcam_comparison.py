@@ -18,7 +18,7 @@ mpl.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import torch
-from pytorch_grad_cam import EigenCAM
+from pytorch_grad_cam import LayerCAM
 from pytorch_grad_cam.utils.image import preprocess_image, show_cam_on_image
 
 from tinydet.research.plot_style import (
@@ -57,21 +57,33 @@ def resolve_p2_p3_target_layers(inner_model: Any, layer_indices: tuple[int, ...]
     return layers
 
 
-def compute_yolo_eigencam(
+class _PersonScoreTarget:
+    """Sum positive person class scores for gradient-based LayerCAM."""
+
+    def __call__(self, model_output: torch.Tensor) -> torch.Tensor:
+        scores = model_output[4:, :] if model_output.ndim == 2 and model_output.shape[0] < model_output.shape[1] else model_output
+        return scores.clamp(min=0.0).sum()
+
+
+def compute_yolo_layercam(
     inner_model: torch.nn.Module,
     rgb_img_float01: np.ndarray,
     *,
     layer_indices: tuple[int, ...] = (19, 22),
     device: str = "cpu",
 ) -> tuple[np.ndarray, np.ndarray]:
-    """Compute grayscale EigenCAM [H, W] and RGB overlay uint8 [H, W, 3] for a normalized image."""
+    """Compute grayscale LayerCAM [H, W] and RGB overlay uint8 [H, W, 3] for a normalized image."""
     wrapped = _TensorOnlyWrapper(inner_model).to(device).eval()
     target_layers = resolve_p2_p3_target_layers(inner_model, layer_indices=layer_indices)
     input_tensor = preprocess_image(rgb_img_float01, mean=[0.0, 0.0, 0.0], std=[1.0, 1.0, 1.0]).to(device)
-    with EigenCAM(model=wrapped, target_layers=target_layers) as cam:
-        grayscale_cam = cam(input_tensor=input_tensor, targets=None)[0]
+    input_tensor.requires_grad_(True)
+    with LayerCAM(model=wrapped, target_layers=target_layers) as cam:
+        grayscale_cam = cam(input_tensor=input_tensor, targets=[_PersonScoreTarget()], eigen_smooth=False)[0]
     overlay = show_cam_on_image(rgb_img_float01, grayscale_cam, use_rgb=True)
     return grayscale_cam, overlay
+
+
+compute_yolo_eigencam = compute_yolo_layercam
 
 
 def _load_rgb_letterbox(image_path: Path, imgsz: int = 640) -> np.ndarray:
@@ -89,7 +101,7 @@ def export_gradcam_grid(
     out_dirs: list[Path],
     *,
     imgsz: int = 640,
-    stem: str = "fig_gaucon_gradcam",
+    stem: str = "fig_gaucon_layercam",
     lang: str = "vi",
 ) -> None:
     from ultralytics import YOLO
@@ -116,7 +128,7 @@ def export_gradcam_grid(
         axes[r_idx, 0].axis("off")
 
         for c_idx, (label, inner) in enumerate(loaded, start=1):
-            _, overlay = compute_yolo_eigencam(inner, rgb_f, device=device)
+            _, overlay = compute_yolo_layercam(inner, rgb_f, device=device)
             axes[r_idx, c_idx].imshow(overlay)
             if r_idx == 0:
                 axes[r_idx, c_idx].set_title(label, fontsize=8.5, fontweight="bold")
@@ -141,7 +153,7 @@ def main() -> int:
     candidates = [
         ("Base", args.runs_root / "tp80_yolo26n_base" / args.run_id / "training/weights/best.pt"),
         ("+NWD", args.runs_root / "tp80_yolo26n_nwd" / args.run_id / "training/weights/best.pt"),
-        ("+GauCon", args.runs_root / "tp80_yolo26n_lgt" / args.run_id / "training/weights/best.pt"),
+        ("+GauCon", args.runs_root / "tp80_abl_nobox" / args.run_id / "training/weights/best.pt"),
     ]
     available = [(lbl, ckpt) for lbl, ckpt in candidates if ckpt.is_file()]
     if not available:

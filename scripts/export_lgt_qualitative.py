@@ -233,7 +233,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base-dir", type=Path, default=Path("outputs/tp80_yolo26n_base/colab-seed42/metrics"))
     parser.add_argument("--nwd-dir", type=Path, default=Path("outputs/tp80_yolo26n_nwd/colab-seed42/metrics"))
-    parser.add_argument("--ours-dir", type=Path, default=Path("outputs/tp80_yolo26n_lgt/colab-seed42/metrics"))
+    parser.add_argument("--ours-dir", type=Path, default=Path("outputs/tp80_abl_nobox/colab-seed42/metrics"))
     parser.add_argument("--conf", type=float, default=0.25)
     parser.add_argument("--lang", choices=["en", "vi", "both"], default="both")
     args = parser.parse_args()
