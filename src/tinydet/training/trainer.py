@@ -382,8 +382,6 @@ def train(
             already_finished_epochs = False
             if resume:
                 try:
-                    import torch
-
                     ckpt = torch.load(last_pt, map_location="cpu", weights_only=False)
                     ckpt_epoch = int(ckpt.get("epoch", 0))
                     target_epochs = int(config.epochs)

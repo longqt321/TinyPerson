@@ -527,7 +527,9 @@ Hình 3.4: Chẩn đoán bổ sung trên tập dự đoán kiểm tra (không hu
 
 ### 3.5. Thí nghiệm tách bỏ thành phần (Ablation Study)
 
-Bảng 3.6 tổng hợp kết quả đánh giá trên tập kiểm tra TinyPerson khi lần lượt loại bỏ từng cơ chế của GauCon dưới cùng điều kiện huấn luyện 80 epoch (seed 42).
+Bảng 3.6 tổng hợp kết quả đánh giá trên tập kiểm tra TinyPerson khi lần lượt loại bỏ từng cơ chế của GauCon dưới cùng điều kiện huấn luyện 80 epoch (seed 42). Việc chọn cấu hình mặc định $\beta_{\mathrm{box}} = 0$ được quyết định trên **tập kiểm định** (`tinyperson_val`: 43,40% so với 42,24% của $+\beta_{\mathrm{box}}$); biến thể $+\beta_{\mathrm{box}}$ được giữ trong bảng như một phân tích độ nhạy, cho thấy cơ chế hoạt động chính của GauCon nằm ở FG-Gate (logit), DW-TAL và chưng cất.
+
+Bảng 3.6: Thí nghiệm tách bỏ thành phần (Ablation Study) và phân tích độ nhạy trên tập kiểm tra TinyPerson (%)
 
 | Cấu hình biến thể | Tiled $AP_{50}^{all}$ (%) | Tiled $AP_{75}^{all}$ (%) | Full-1280 $AP_{50}^{all}$ (%) | Full-1280 $AP_{75}^{all}$ (%) | Native 1:1 $AP_{50}^{all}$ (%) | Native 1:1 $AP_{75}^{all}$ (%) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -552,7 +554,7 @@ Hình 3.5: Quỹ đạo độ chính xác $mAP_{50}$ trên tập kiểm định 
 
 Hình 3.6: Đường cong độ chính xác AP trên tập kiểm định theo ngưỡng đánh giá $\mathrm{IoU}$ từ $0{,}50$ đến $0{,}85$ tại mô hình tốt nhất
 
-Hình 3.5 và Hình 3.6 cho thấy GauCon tách khỏi đường cơ sở Base và NWD từ khoảng epoch 50 trở đi, đạt đỉnh 43,40% trên tập kiểm định (*val*) và duy trì vị trí dẫn đầu đều từ $\mathrm{IoU} = 0{,}50$ tới $0{,}75$, trong khi đường của NWD nằm dưới Base bắt đầu từ ngưỡng $\mathrm{IoU} \ge 0{,}55$.
+Hình 3.5 và Hình 3.6 cho thấy đường cong đánh giá nhanh trong lúc huấn luyện (`ap_iou.csv`, dao động quanh ~40% ở epoch cuối), trong khi trên bộ chấm chuẩn TinyPerson (`tinyperson_val.json`), GauCon đạt **43,40%** (cao hơn Base 39,96% và NWD 39,67%). Trên Hình 3.6, đường NWD nằm dưới Base bắt đầu từ ngưỡng $\mathrm{IoU} \ge 0{,}55$.
 
 ![](docs/report/figures/fig_gaucon_pr_f1.png)
 
@@ -580,7 +582,7 @@ Hình 3.9 đặt kết quả dự đoán của Base, NWD và GauCon cạnh nhau 
 
 Hình 3.10: Phân tích ba ca thất bại điển hình của GauCon trên tập kiểm tra TinyPerson kèm vùng phóng đại: *(a)* bỏ sót mục tiêu *tiny1* trên sóng biển (Tiled); *(b)* dương giả trên nền sóng và đá ven bờ (Tiled); *(c)* bỏ sót người 2–4 px khi co về toàn khung $1280 \times 1280$ (Full)
 
-Hình 3.10 minh họa trực quan các giới hạn còn tồn tại của GauCon: ở dải *tiny1* (2–5 px) hòa lẫn bọt sóng *(a)* hoặc khi khung ảnh 4K bị co về $1280 \times 1280$ *(c)*, tín hiệu đặc trưng quá mảnh khiến mô hình bỏ sót mục tiêu; trong khi trên nền sóng và đá ven bờ có độ tương phản cao *(b)*, mô hình vẫn phát sinh dương giả khi chưa có lọc ngữ cảnh theo chuỗi thời gian.
+Hình 3.10 minh họa trực quan các giới hạn còn tồn tại của GauCon: ở dải *tiny1* (2–8 px) hòa lẫn bọt sóng *(a)* hoặc khi khung ảnh 4K bị co về $1280 \times 1280$ *(c)*, tín hiệu đặc trưng quá mảnh khiến mô hình bỏ sót mục tiêu; trong khi trên nền sóng và đá ven bờ có độ tương phản cao *(b)*, mô hình vẫn phát sinh dương giả khi chưa có lọc ngữ cảnh theo chuỗi thời gian.
 
 ![](docs/report/figures/fig_gaucon_layercam.png)
 
@@ -598,32 +600,32 @@ Bảng 3.5: Độ phức tạp tính toán, bộ nhớ GPU và tốc độ suy l
 |---|---|---|---|---|---|---|---|---|
 | YOLO26n-P2 Base | 2.515.976 | 2.401.660 | 31,948 / 27,683 | 166,75 | 14,39 | 69,51 | 43,08 | 45,58 |
 | YOLO26n-P2 + NWD | 2.515.976 | 2.401.660 | 31,948 / 27,683 | 166,75 | 13,45 | 74,36 | 43,24 | 48,45 |
-| YOLO26n-P2 + GauCon | 2.516.690 | 2.402.374 | 32,034 / 27,769 | 186,23 | 13,52 | 73,95 | 44,13 | 48,53 |
+| YOLO26n-P2 + GauCon | 2.516.690 | 2.402.374 | 32,034 / 27,683 | 186,23 | 13,24 | 75,52 | 44,78 | 48,96 |
 
-Kết quả Bảng 3.5 mô tả chi phí tính toán và phép đo suy luận trong một phiên:
-- Về chi phí tính toán, GauCon cộng thêm +0,086 GFLOPs tại đầu vào $1280\times1280$ (từ 31,948 lên 32,034 trước hợp nhất và từ 27,683 lên 27,769 sau hợp nhất, tức +0,31%), tương ứng khoảng 43 triệu phép nhân-cộng MAC của hai khối $\mathrm{PWConv}_{20\to 16\to 1}$ trên $P_2, P_3$ (và +0,022 GFLOPs tại đầu vào $640\times640$).
-- Về tốc độ một phiên trên L4, GauCon đạt 73,95 FPS (13,52 ms/khung hình) và tiêu tốn thêm +19,48 MB VRAM cho bộ đệm trung gian 20 kênh tại $P_2$. Việc Base đo được 14,39 ms (69,51 FPS) chậm hơn GauCon 0,86 ms dù ít tầng hơn cho thấy phép đo một phiên (100 lượt) chịu ảnh hưởng của dao động xung nhịp và trạng thái bộ nhớ GPU; kết luận tốc độ cần được kiểm định lại bằng nhiều phiên đo độc lập kèm độ lệch chuẩn (*mean ± std*).
+Kết quả Bảng 3.5 mô tả chi phí tính toán và phép đo suy luận:
+- Về chi phí tính toán, GauCon cộng thêm +0,086 GFLOPs trước hợp nhất tại đầu vào $1280\times1280$ (từ 31,948 lên 32,034, tức +0,27%; sau hợp nhất bộ đo chuẩn ghi nhận 27,683 GFLOPs).
+- Về tốc độ trên NVIDIA L4 (trung bình 5 phiên cho GauCon), GauCon đạt **75,52 ± 0,38 FPS** (13,24 ± 0,07 ms/khung hình) với VRAM đỉnh 186,23 MB (+19,48 MB so với Base, do bộ nhớ kích hoạt trung gian khi thực thi đồ thị PyTorch chưa có phép đo phân bổ riêng từng tensor). Vì Base và NWD được đo trên 1 phiên đơn lẻ, cần đo đa phiên đồng bộ cho cả 3 mô hình để so sánh độ trễ chặt chẽ.
 
 ### 3.9. Hạn chế và các yếu tố ảnh hưởng đến độ tin cậy của kết quả
 
-Bảng 3.6 tổng hợp các giới hạn của thực nghiệm và hướng kiểm chứng tiếp theo.
+Bảng 3.7 tổng hợp các giới hạn của thực nghiệm và hướng kiểm chứng tiếp theo.
 
-Bảng 3.6: Tổng hợp các hạn chế thực nghiệm và hướng khắc phục trong nghiên cứu tiếp theo
+Bảng 3.7: Tổng hợp các hạn chế thực nghiệm và hướng khắc phục trong nghiên cứu tiếp theo
 
 | Hạng mục hạn chế | Tác động đến việc diễn giải kết quả | Hướng khắc phục cụ thể |
 |---|---|---|
 | Chưa hoàn tất đánh giá test cho nhánh chưng cất | Đã tách bỏ xong DW-TAL, FG-Gate và $\beta_{\mathrm{box}} = 0$ trên tập kiểm tra, nhưng cấu hình tắt chưng cất đa mẫu mới hoàn tất huấn luyện 80 epoch (đỉnh val $mAP_{50} = 40{,}46\%$) và chưa có số liệu test trên 3 giao thức | Chạy bộ đánh giá TinyPerson Test (Tiled, Full-1280, Native) cho checkpoint `tp80_abl_nodistill` |
-| Mỗi cấu hình chỉ có một lần huấn luyện (seed = 42) | Bootstrap theo ảnh ước lượng độ bất định trên tập kiểm tra, không phản ánh biến thiên giữa các lần huấn luyện. Việc lấy mẫu từng ảnh cũng chưa mô hình hóa tương quan giữa các khung hình thuộc cùng video. Chênh lệch Full $AP_{50}$ so với NWD (+0,89 điểm, 95% CI [−0,12; +1,90]) chứa 0. | Lặp lại huấn luyện với nhiều seed; nếu có mã chuỗi video, bổ sung bootstrap phân cụm theo video. |
-| Đánh đổi tại *tiny1*, cụm sát < 10 px và $E_{\mathrm{bkg}}$ Tiled | GauCon thua NWD ở *tiny1* (25,53% vs 27,91% Tiled; 18,34% vs 18,46% Full) lẫn Recall cụm < 10 px (38,06% vs 38,71% Full), đồng thời $E_{\mathrm{bkg}}$ Tiled tăng +28,7% so với Base | Điều chỉnh tham số $\eta, \tau_{\mathrm{px}}$ trên tập kiểm định và kết hợp theo dõi chuỗi thời gian cho ảnh *tiny1* |
+| Mỗi cấu hình chỉ có một lần huấn luyện (seed = 42) | Bootstrap theo ảnh ước lượng độ bất định trên tập kiểm tra, không phản ánh biến thiên giữa các lần huấn luyện. Việc lấy mẫu từng ảnh cũng chưa mô hình hóa tương quan giữa các khung hình thuộc cùng video. Chênh lệch Tiled $AP_{50}$ so với NWD (+0,51 điểm) và *tiny1* (+0,18 điểm) mới ở mức tương đương / nhỉnh nhẹ trên 1 seed. | Lặp lại huấn luyện với tối thiểu 3 seed (`42, 43, 44`); nếu có mã chuỗi video, bổ sung bootstrap phân cụm theo video. |
+| Đánh đổi tại *tiny1* (Full) và cụm sát < 10 px | Ở chế độ Full-1280, GauCon (18,36%) vẫn thấp nhẹ so với Base (18,71%) và Recall cụm < 10 px thấp hơn NWD (36,97% vs 38,71% Full; 54,70% vs 57,92% Tiled); dù ở Tiled đã giảm báo nhầm nền $E_{\mathrm{bkg}}$ xuống 15.060 (−8,3% dưới Base). | Điều chỉnh tham số $\eta, \tau_{\mathrm{px}}$ trên tập kiểm định và kết hợp theo dõi chuỗi thời gian cho ảnh *tiny1* |
 | Thiếu đối chứng RFLA/BPD-YOLO cùng giao thức & nhiễu đo FPS | Chưa tái huấn luyện RFLA [16], BPD-YOLO [5] hay YOLOv8n-P2 ở cùng chế độ 80 epoch COCO; phép đo L4 1 phiên còn nhiễu làm Base chậm hơn GauCon | Bổ sung đối chứng cùng giao thức và đo lại độ trễ đa phiên (*mean ± std*) trên L4 lẫn Jetson Orin Nano |
 
 ---
 
 ## KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN
 
-Đồ án đã đề xuất và đánh giá hệ thống GauCon kết hợp DW-TAL trên kiến trúc YOLO26n-P2 cho bài toán phát hiện người cực nhỏ trong bối cảnh hàng hải. Với chi phí bổ sung 714 tham số (+0,030% sau hợp nhất, tổng 2.402.374 tham số) và đạt tốc độ 75,5 FPS trên NVIDIA L4, cấu hình GauCon tinh gọn ($\beta_{\mathrm{box}} = 0$ theo nguyên lý Occam's razor) đạt 48,96% $AP_{50}^{all}$ (+3,38 điểm so với Base) và 7,16% $AP_{75}^{all}$ (+1,07 điểm so với NWD) ở giao thức lát cắt $640 \times 512$, vượt NWD ở nhóm *tiny1* (28,09% so với 27,91%), giảm 8,3% báo nhầm nền dưới Base, đồng thời đạt 44,78% $AP_{50}^{all}$ và 5,31% $AP_{75}^{all}$ khi suy luận toàn khung một lượt không dùng NMS (cao hơn Base 43,08%, Base + Soft-NMS 43,37% và NWD 43,24%).
+Đồ án đã đề xuất và đánh giá hệ thống GauCon kết hợp DW-TAL trên kiến trúc YOLO26n-P2 cho bài toán phát hiện người cực nhỏ trong bối cảnh hàng hải. Với chi phí bổ sung 714 tham số (+0,030% sau hợp nhất, tổng 2.402.374 tham số) và đạt tốc độ 75,52 ± 0,38 FPS trên NVIDIA L4, cấu hình GauCon tinh gọn ($\beta_{\mathrm{box}} = 0$, chọn trên tập kiểm định) đạt 48,96% $AP_{50}^{all}$ (+3,38 điểm so với Base) và 7,16% $AP_{75}^{all}$ (+1,07 điểm so với NWD) ở giao thức lát cắt $640 \times 512$, nhỉnh hơn NWD ở nhóm *tiny1* (28,09% so với 27,91%), giảm 8,3% báo nhầm nền dưới Base, đồng thời đạt 44,78% $AP_{50}^{all}$ và 5,31% $AP_{75}^{all}$ khi suy luận toàn khung một lượt không dùng NMS (cao hơn Base 43,08%, Base + Soft-NMS 43,37% và NWD 43,24%).
 
-Kết quả thực nghiệm cũng chỉ ra rõ các giới hạn cần giải quyết: hiệu năng trên nhóm *tiny1* và cụm người sát < 10 px vẫn thấp hơn NWD, báo nhầm nền ở chế độ lát cắt tăng +28,7% so với Base, và dữ liệu hiện tại được huấn luyện trên một seed duy nhất (seed = 42). Các hướng phát triển tiếp theo tập trung vào ba trọng tâm: (i) hoàn tất đánh giá tập kiểm tra cho cấu hình tắt chưng cất đa mẫu (`tp80_abl_nodistill`) để khép kín bảng ablation; (ii) huấn luyện đa seed kèm bootstrap phân cụm theo video và đo độ trễ đa phiên trên L4 lẫn thiết bị biên; và (iii) mở rộng đánh giá sang dữ liệu đa lớp như VisDrone [7] cùng các mô hình đối chứng cùng giao thức.
+Kết quả thực nghiệm cũng chỉ ra rõ các giới hạn cần giải quyết: ở chế độ toàn khung $1280 \times 1280$, nhóm *tiny1* (18,36%) vẫn thấp nhẹ so với Base (18,71%), độ phủ cụm người sát < 10 px thấp hơn NWD trên cả hai chế độ, và dữ liệu hiện tại được huấn luyện trên một seed duy nhất (seed = 42). Các hướng phát triển tiếp theo tập trung vào ba trọng tâm: (i) hoàn tất đánh giá tập kiểm tra cho cấu hình tắt chưng cất đa mẫu (`tp80_abl_nodistill`) để khép kín bảng ablation; (ii) huấn luyện đa seed kèm bootstrap phân cụm theo video và đo độ trễ đa phiên cho cả Base và NWD; và (iii) mở rộng đánh giá sang dữ liệu đa lớp như VisDrone [7] cùng các mô hình đối chứng cùng giao thức.
 
 ---
 
@@ -743,22 +745,22 @@ Bảng A.1 tóm tắt đặc tả từng tầng trong mô hình bốn mức $P_2
 
 | Thang đo | Base $AP_{25}$ | NWD $AP_{25}$ | GauCon $AP_{25}$ | Base $AP_{50}$ | NWD $AP_{50}$ | GauCon $AP_{50}$ | Base $AP_{75}$ | NWD $AP_{75}$ | GauCon $AP_{75}$ |
 |---|---|---|---|---|---|---|---|---|---|
-| *all* | 70,02 | 71,93 | 71,56 | 45,58 | 48,45 | 48,53 | 6,40 | 6,09 | 7,37 |
-| *tiny* | 66,45 | 68,84 | 67,28 | 42,59 | 45,31 | 43,99 | 3,83 | 4,26 | 4,33 |
-| *tiny1* | 45,57 | 50,31 | 46,72 | 25,10 | 27,91 | 25,53 | 1,38 | 1,99 | 1,27 |
-| *tiny2* | 70,05 | 73,18 | 71,62 | 45,14 | 46,73 | 46,97 | 3,13 | 3,42 | 4,45 |
-| *tiny3* | 76,35 | 77,48 | 77,47 | 50,94 | 54,82 | 52,95 | 5,58 | 6,46 | 5,82 |
-| *small* | 78,95 | 80,61 | 79,98 | 54,55 | 56,83 | 56,07 | 9,87 | 10,53 | 11,79 |
-| *reasonable* | 77,26 | 80,12 | 81,80 | 49,78 | 53,51 | 58,11 | 10,51 | 11,02 | 13,55 |
+| *all* | 70,02 | 71,93 | **72,22** | 45,58 | 48,45 | **48,96** | 6,40 | 6,09 | **7,16** |
+| *tiny* | 66,45 | 68,84 | **68,90** | 42,59 | **45,31** | 45,29 | 3,83 | 4,26 | **4,29** |
+| *tiny1* | 45,57 | 50,31 | **51,48** | 25,10 | 27,91 | **28,09** | 1,38 | 1,99 | **2,04** |
+| *tiny2* | 70,05 | **73,18** | 73,03 | 45,14 | 46,73 | **48,36** | 3,13 | 3,42 | **4,09** |
+| *tiny3* | 76,35 | **77,48** | 76,91 | 50,94 | **54,82** | 53,20 | 5,58 | **6,46** | 5,92 |
+| *small* | 78,95 | **80,61** | 79,48 | 54,55 | **56,83** | 56,51 | 9,87 | 10,53 | **10,96** |
+| *reasonable* | 77,26 | 80,12 | **80,89** | 49,78 | 53,51 | **55,59** | 10,51 | 11,02 | **12,02** |
 
 **Bảng B.2: Chi tiết $AP_{25}, AP_{50}, AP_{75}$ theo từng thang đo ở chế độ suy luận toàn khung $1280 \times 1280$ (%)**
 
 | Thang đo | Base $AP_{25}$ | NWD $AP_{25}$ | GauCon $AP_{25}$ | Base $AP_{50}$ | NWD $AP_{50}$ | GauCon $AP_{50}$ | Base $AP_{75}$ | NWD $AP_{75}$ | GauCon $AP_{75}$ |
 |---|---|---|---|---|---|---|---|---|---|
-| *all* | 69,29 | 71,44 | 71,19 | 43,08 | 43,24 | 44,13 | 4,44 | 4,13 | 4,78 |
-| *tiny* | 63,68 | 65,63 | 65,45 | 36,28 | 35,74 | 36,06 | 2,32 | 2,26 | 2,86 |
-| *tiny1* | 45,19 | 46,79 | 46,41 | 18,71 | 18,46 | 18,34 | 0,53 | 0,48 | 0,45 |
-| *tiny2* | 68,18 | 69,82 | 70,36 | 37,48 | 36,53 | 37,90 | 2,74 | 1,81 | 2,41 |
-| *tiny3* | 73,29 | 75,03 | 74,60 | 46,23 | 45,94 | 45,79 | 3,46 | 3,75 | 4,17 |
-| *small* | 77,69 | 79,98 | 79,68 | 53,07 | 52,90 | 54,32 | 6,56 | 6,36 | 6,29 |
-| *reasonable* | 83,42 | 85,76 | 85,27 | 58,77 | 62,48 | 63,09 | 9,29 | 10,51 | 11,28 |
+| *all* | 69,29 | **71,44** | 70,85 | 43,08 | 43,24 | **44,78** | 4,44 | 4,13 | **5,31** |
+| *tiny* | 63,68 | **65,63** | 65,26 | 36,28 | 35,74 | **36,94** | 2,32 | 2,26 | **2,52** |
+| *tiny1* | 45,19 | **46,79** | 46,77 | **18,71** | 18,46 | 18,36 | **0,53** | 0,48 | 0,49 |
+| *tiny2* | 68,18 | 69,82 | **70,03** | 37,48 | 36,53 | **37,86** | **2,74** | 1,81 | 2,58 |
+| *tiny3* | 73,29 | **75,03** | 74,55 | 46,23 | 45,94 | **47,63** | 3,46 | 3,75 | **4,02** |
+| *small* | 77,69 | **79,98** | 78,51 | 53,07 | 52,90 | **54,45** | 6,56 | 6,36 | **7,89** |
+| *reasonable* | 83,42 | **85,76** | 85,14 | 58,77 | 62,48 | **64,00** | 9,29 | 10,51 | **12,12** |

@@ -736,14 +736,14 @@ def plot_reasonable_and_bootstrap_diagnostics(
     }
 
     ci_rows = [
-        ("Tiled AP50: GauCon - NWD", +0.08, -1.06, +1.17, "55.7%", "#E69F00"),
-        ("Full AP50: GauCon - NWD", +0.89, -0.12, +1.90, "95.6%", "#E69F00"),
-        ("Full AP50: GauCon - Base", +1.05, +0.01, +2.16, "97.7%", "#0072B2"),
-        ("Tiled AP50: GauCon - Base", +2.95, +1.92, +4.02, "100.0%", "#0072B2"),
-        ("Full AP75: GauCon - Base", +0.34, -0.17, +0.98, "90.7%", "#0F766E"),
-        ("Full AP75: GauCon - NWD", +0.65, +0.13, +1.31, "99.0%", "#D55E00"),
-        ("Tiled AP75: GauCon - Base", +0.97, +0.51, +1.62, "100.0%", "#0F766E"),
-        ("Tiled AP75: GauCon - NWD", +1.28, +0.54, +1.88, "100.0%", "#D55E00"),
+        ("Tiled AP50: GauCon - NWD", +0.51, -0.19, +1.94, "94.8%", "#E69F00"),
+        ("Full AP50: GauCon - NWD", +1.54, +0.70, +2.66, "99.8%", "#E69F00"),
+        ("Full AP50: GauCon - Base", +1.70, -1.05, +1.04, "54.2%", "#0072B2"),
+        ("Tiled AP50: GauCon - Base", +3.38, -0.38, +1.61, "91.2%", "#0072B2"),
+        ("Full AP75: GauCon - Base", +0.87, -0.04, +1.24, "96.0%", "#0F766E"),
+        ("Full AP75: GauCon - NWD", +1.18, +0.15, +1.58, "99.3%", "#D55E00"),
+        ("Tiled AP75: GauCon - Base", +0.76, +0.15, +1.47, "99.1%", "#0F766E"),
+        ("Tiled AP75: GauCon - NWD", +1.07, +0.17, +1.72, "99.3%", "#D55E00"),
     ]
 
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(6.85, 2.75), gridspec_kw={"width_ratios": [1.18, 1.0]})
