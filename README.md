@@ -1,84 +1,109 @@
-# Tiny Person Detection Research: GauCon
+# GauCon — phát hiện người cực nhỏ trên biển, không cần NMS
 
-Nghiên cứu phát hiện người cực nhỏ trong ảnh hàng hải bằng YOLO26n-P2. Phương pháp hiện tại gồm đầu phát hiện đồng thuận Gauss cục bộ **GauCon** và cơ chế gán nhãn Wasserstein tách rời **DW-TAL**. Tài liệu nghiên cứu chính:
+Đồ án nghiên cứu: dạy một detector 2,4 triệu tham số tìm người bơi chỉ cao 2–20 pixel trong ảnh hàng không, đủ nhẹ để chạy trên UAV cứu hộ.
 
-- Báo cáo đồ án tiếng Việt: [docs/report/course_report_vi.md](docs/report/course_report_vi.md).
-- Bài báo tiếng Anh: [paper/main.tex](paper/main.tex).
-- Trạng thái thí nghiệm và provenance: [docs/report/00_state.md](docs/report/00_state.md).
+[![Paper](https://img.shields.io/badge/paper-main.tex-blue)](paper/main.tex)
+[![Report](https://img.shields.io/badge/báo_cáo-đồ_án-orange)](docs/report/course_report_vi.pdf)
 
-## 1. Phương pháp
+![Pipeline của GauCon và DW-TAL](docs/readme/pipeline.png)
 
-GauCon hoạt động trên hai tầng đặc trưng $P_2$ và $P_3$ của YOLO26n-P2. Mỗi hộp dự đoán được biểu diễn bằng một phân phối Gauss 2D. Các hộp từ ô lân cận và ô cha được quy đổi về cùng hệ tọa độ, so sánh bằng khoảng cách Wasserstein chuẩn hóa theo phương sai cục bộ, rồi kết hợp bằng nội suy có hệ số học được. Nhánh phân loại dùng thông tin quan hệ lân cận để điều chỉnh logit.
+## Vấn đề
 
-DW-TAL dùng độ tương đồng Wasserstein có điều biến theo kích thước đối tượng trong bước chọn ứng viên dương. Mục tiêu phân loại sau đó được hiệu chuẩn theo IoU thực tế. Chưng cất phân phối hộp từ nhánh giám sát đa mẫu chỉ được dùng trong huấn luyện.
+Ảnh hàng không tìm kiếm cứu nạn chụp người bơi từ xa. Trong bộ TinyPerson, 64,9% người chỉ rộng dưới 20 pixel và 17% dưới 8 pixel. Ở kích thước đó người tan vào sóng và ánh mặt trời.
 
-## 2. Kết quả thực nghiệm
+Hai khó khăn đi kèm. Thứ nhất, khi một hộp chỉ lệch một hai pixel, IoU sụp gần về 0, nên mọi ngưỡng dựa trên IoU đều mất tác dụng. Thứ hai, các detector một giai đoạn hiện đại như YOLO26 hay RT-DETR bỏ được bước lọc NMS nhờ nhánh gán nhãn one-to-one, nhưng nhánh đó lại yếu đúng ở chỗ này: mỗi ô chỉ tự hồi quy hộp của mình, không nhìn sang ô bên cạnh, nên hai người bơi sát nhau dễ sinh ra hộp trùng.
 
-Chiến dịch đối chứng hiện tại dùng 80 epoch, trọng số khởi tạo COCO, batch size 16, seed 42 và GPU NVIDIA L4. TinyPerson được đánh giá trên 786 ảnh kiểm tra, với một lớp person. Giao thức tiled sử dụng NMS để ghép kết quả từ các lát cắt; giao thức full-frame chạy một lượt không dùng NMS.
+## Cách tiếp cận
+
+![Kiến trúc GauCon trên các tầng P2 và P3](docs/readme/arch.png)
+
+**GauCon** chỉ gắn vào hai tầng `P2` (stride 4) và `P3` (stride 8) — nơi người 4–20 pixel còn để lại tín hiệu. Mỗi hộp dự đoán được nâng thành một phân phối Gauss 2D. Tám ô lân cận trong cửa sổ 3×3 và ô cha ở tầng trên được đưa về cùng hệ tọa độ, so sánh bằng khoảng cách Wasserstein chuẩn hóa theo phương sai cục bộ, rồi nội suy có giảm chấn về barycenter. Nhánh phân loại dùng quan hệ lân cận để điều chỉnh logit qua một MLP không có BatchNorm: phần lớn ô ở tầng P2 là nền nước, nên BatchNorm sẽ kéo thống kê running về phía nhiễu sóng và làm bùng false alarm.
+
+**DW-TAL** là phần huấn luyện. Bước chọn ứng viên dương dùng độ tương đồng Wasserstein có cổng theo kích thước (ngưỡng 20 pixel), còn mục tiêu phân loại thì được hiệu chuẩn lại theo IoU thật thay vì theo độ tương đồng Gauss rộng. Chưng cất phân phối hộp từ nhánh đa mẫu chỉ chạy khi huấn luyện và bị cắt bỏ trước khi triển khai.
+
+Toàn bộ phần thêm vào tốn 714 tham số, tức 0,030% tổng tham số sau hợp nhất.
+
+## Kết quả
+
+80 epoch, khởi tạo COCO, batch 16, seed 42, GPU NVIDIA L4. Đánh giá trên 786 ảnh test của TinyPerson, một lớp person. Tiled dùng NMS để ghép các lát cắt; full-frame chạy một lượt 1280×1280 không NMS.
 
 | Chỉ số | Base | + NWD | + GauCon |
 |---|---:|---:|---:|
-| Tiled $AP_{50}^{all}$ | 45,58% | 48,45% | **48,53%** |
-| Tiled $AP_{75}^{all}$ | 6,40% | 6,09% | **7,37%** |
-| Full-frame $AP_{50}^{all}$ | 43,08% | 43,24% | **44,13%** |
-| Full-frame $AP_{75}^{all}$ | 4,44% | 4,13% | **4,78%** |
+| Tiled AP50 (all) | 45,58 | 48,45 | **48,96** |
+| Tiled AP75 (all) | 6,40 | 6,09 | **7,16** |
+| Tiled AP50 (tiny1) | 25,10 | 27,91 | **28,09** |
+| Full-frame AP50 (all) | 43,08 | 43,24 | **44,78** |
+| Full-frame AP75 (all) | 4,44 | 4,13 | **5,31** |
+| Tham số | 2.401.660 | 2.401.660 | 2.402.374 |
 
-GauCon thêm 714 tham số, đưa tổng số tham số sau hợp nhất lên 2.402.374. Phép đo một phiên trên L4 ghi nhận 73,95 FPS ở đầu vào 1280, nhưng chưa có profiling đa phiên để kết luận về chênh lệch tốc độ.
+So với Base ở chế độ tiled, GauCon tăng 3,38 điểm AP50 và giảm 8,3% false positive nền (15.060 so với 16.422). Ở chế độ full-frame không NMS, GauCon vượt cả Base + Soft-NMS hậu xử lý (43,37).
 
-### Giới hạn hiện tại
+![Ảnh định tính trên tập test](docs/readme/qualitative.png)
 
-- Mỗi cấu hình mới có một lần huấn luyện với seed 42; chưa đo biến thiên giữa các seed.
-- Chưa có thí nghiệm ablation để tách đóng góp của từng thành phần.
-- GauCon thấp hơn NWD ở nhóm tiny1 và làm tăng false positives nền trong giao thức tiled.
-- Bootstrap hiện lấy mẫu theo ảnh, chưa mô hình hóa tương quan giữa các khung hình cùng video.
-- Lợi thế AP50 của GauCon so với NWD chưa được xác nhận rõ bằng khoảng tin cậy ở cả hai giao thức.
+Trong cảnh chọn lọc này có 5 người thật (xanh lá): Base tìm được 2, NWD không tìm được ai, GauCon tìm đủ 5. Ảnh bãi biển đông người vẫn còn false positive nền.
 
-## 3. Cấu trúc Repo
+## Giới hạn
 
-- `configs/model/yolo26n_p2_lgt_v2.yaml`: cấu hình YOLO26n-P2 với GauCon và DW-TAL.
-- `configs/experiment/paper_fast/`: cấu hình chiến dịch đối chứng 80 epoch.
-- `src/tinydet/modules/lgt_detect.py`: đầu phát hiện GauCon.
-- `src/tinydet/models/ultralytics.py`: tích hợp DW-TAL và các hàm mất mát.
-- `scripts/build_dut_report.py`: tạo DOCX và PDF theo định dạng báo cáo DUT.
-- `docs/report/`: nguồn báo cáo, trạng thái thí nghiệm và hình minh họa.
-- `paper/`: nguồn bài báo LaTeX.
+Phần này quan trọng hơn phần kết quả.
 
----
+- Mỗi cấu hình mới chạy một lần với seed 42. Chưa đo biến thiên giữa các seed, nên chênh lệch 0,5 điểm giữa GauCon và NWD không nên đọc như một kết luận chắc chắn.
+- Chưa có ablation tách riêng đóng góp của từng thành phần trong GauCon.
+- GauCon thua NWD ở nhóm `tiny1` trong giao thức full-frame.
+- Bootstrap lấy mẫu theo ảnh, chưa mô hình hóa tương quan giữa các khung hình cùng một video.
+- Khoảng tin cậy 95% của lợi thế AP50 so với NWD chưa tách biệt rõ ở cả hai giao thức.
+- Số đo FPS chỉ chạy một phiên cho Base/NWD, nên chênh lệch tốc độ nằm trong nhiễu giữa các phiên GPU, không phải kết luận về kiến trúc.
 
-## 4. Tạo báo cáo đồ án
+## Cấu trúc repo
 
-Cần có Pandoc, LibreOffice, `pdfinfo`, Times New Roman và các thư viện Python `python-docx`, `lxml`.
+| Đường dẫn | Nội dung |
+|---|---|
+| `src/tinydet/modules/lgt_detect.py` | Đầu phát hiện GauCon |
+| `src/tinydet/models/ultralytics.py` | Tích hợp DW-TAL và các hàm mất mát |
+| `configs/model/yolo26n_p2_lgt_v2.yaml` | Cấu hình model |
+| `configs/experiment/paper_fast/` | Cấu hình chiến dịch 80 epoch |
+| `paper/` | Bài báo LaTeX (WACV) và hình |
+| `docs/report/` | Báo cáo đồ án tiếng Việt, trạng thái thí nghiệm |
+| `scripts/` | Chuẩn bị dữ liệu, đánh giá, dựng báo cáo, vẽ hình |
+| `launch_campaign.py` | Chạy chiến dịch trên Modal |
 
-```bash
-uv run --with python-docx --with lxml python scripts/build_dut_report.py
-```
+## Chạy thử
 
-Lệnh tạo `docs/report/course_report_vi.docx` và `docs/report/course_report_vi.pdf` từ Markdown, đồng thời cập nhật số trang mục lục và danh mục hình/bảng qua hai lượt dựng.
+Huấn luyện cần CUDA. `train.py` và `tinydet.training.trainer.train` từ chối chạy trên CPU có chủ đích.
 
-## 5. Các Lệnh Thực thi Chính
+Kiểm tra code trên máy local (CPU):
 
-### Chạy 1 lệnh trên Google Colab / Kaggle (tự cài `uv` + PyTorch CUDA, tự tải dataset từ Hugging Face, preflight, W&B sync & resume)
-1. Thêm secret `WANDB_API_KEY` trong **Colab Secrets** (hoặc **Kaggle Add-ons → Secrets**; thêm `HF_TOKEN` nếu chuyển dataset repo sang private).
-2. Chạy đúng 1 lệnh sau khi `git clone`:
-```bash
-git clone <repo-url> && cd TinyPerson
-bash scripts/run_gpu.sh --config configs/experiment/paper_fast/tp80_yolo26n_lgt.yaml
-```
-- **Tự động hoàn toàn**: cài `uv`, `uv sync --extra gpu --frozen` (Python 3.14 + `torch+cu128` theo `uv.lock`), phát hiện môi trường (`colab`/`kaggle`), tự tìm dataset local hoặc **tự tải `tinyperson-yolo-v2.tar.gz` từ Hugging Face (`longqt321/tinyperson-yolo`) + xác minh SHA-256 + giải nén vào SSD local**, chạy `audit_dataset` + model preflight, đăng nhập W&B từ Secrets với tag `host:colab`/`host:kaggle` và deterministic run ID (`resume="allow"`) đồng bộ hoàn toàn với Modal, lưu checkpoint bền vững (Google Drive / `/kaggle/working/runs`), và gọi `finalize()`.
-- Chạy lại đúng lệnh trên sau khi bị ngắt session sẽ **tự động resume** từ `last.pt`.
-- Truyền thêm cờ tùy chọn nếu cần: `--hf-dataset <owner/repo>`, `--data <path>`, `--output-root <dir>`, `--wandb-group <group>`, `--batch 8`, `--epochs 80`.
-
-### Kiểm tra nhanh trên CPU (lint & dry-run)
 ```bash
 uv sync --extra cpu --group dev
 uv run --extra cpu --group dev ruff check .
 bash scripts/run_gpu.sh --config configs/experiment/paper_fast/tp80_yolo26n_lgt.yaml --dry-run
 ```
 
-Train trên CPU bị chặn có chủ đích: cả `train.py` và `tinydet.training.trainer.train` đều từ chối khi không có CUDA.
+Chạy một lệnh trên Colab hoặc Kaggle — script tự cài `uv`, tự tải dataset từ Hugging Face kèm kiểm tra SHA-256, chạy preflight, đồng bộ W&B, và tự resume nếu phiên bị ngắt:
 
-### Chạy chiến dịch trên Modal (detached)
+```bash
+git clone git@github.com:longqt321/TinyPerson.git && cd TinyPerson
+bash scripts/run_gpu.sh --config configs/experiment/paper_fast/tp80_yolo26n_lgt.yaml
+```
+
+Cần secret `WANDB_API_KEY` (và `HF_TOKEN` nếu repo dataset chuyển sang private). Trên Modal:
+
 ```bash
 modal run -d launch_campaign.py::main
 modal run launch_campaign.py::fetch
 ```
+
+Dựng lại báo cáo đồ án cần Pandoc, LibreOffice, `pdfinfo`, Times New Roman:
+
+```bash
+uv run --with python-docx --with lxml python scripts/build_dut_report.py
+```
+
+## Đọc thêm
+
+- Bài báo tiếng Anh: [paper/main.tex](paper/main.tex)
+- Báo cáo đồ án tiếng Việt: [docs/report/course_report_vi.pdf](docs/report/course_report_vi.pdf)
+- Trạng thái thí nghiệm và provenance: [docs/report/00_state.md](docs/report/00_state.md) — file này dừng ở ngày 2026-11-29, số liệu GauCon trong đó là biến thể `+β_box`; bảng trong README và trong paper là cấu hình mặc định mới hơn.
+
+## Ghi công
+
+Dựa trên TinyPerson (Yu et al., WACV 2020) và YOLO26 của Ultralytics. Toàn bộ số liệu trong repo này do tôi huấn luyện và đánh giá; không có kết quả nào lấy từ bài báo khác.
